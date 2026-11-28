@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#ffffff">
+  <title>Calistenia 40+</title>
+  <meta name="description" content="Faça o teste de 1 minuto e receba um plano de calistenia para a sua idade.">
+  <meta property="og:title" content="Calistenia 40+">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" media="print" onload="this.media='all'"
+        href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="q-header">
+    <div class="q-header-inner">
+      <div class="q-header-row">
+        <button type="button" class="q-back" id="q-back" aria-label="Voltar" hidden>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <div class="q-logo" id="q-logo"></div>
+        <div class="q-spacer"></div>
+      </div>
+      <div class="q-progress" id="q-progress" hidden><div class="q-progress-bar" id="q-progress-bar"></div></div>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <div class="layers" id="q-layers"></div>
+  </main>
+
+  <script src="funnel.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
