@@ -68,7 +68,7 @@ aplicativo exibido na página de vendas.
 - **Desafio de 28 dias**: 4 semanas com progressão (mais tempo sob tensão e mais séries a cada semana), alternando Superior, Inferior, Corpo todo e Mobilidade.
 - **Adaptação por dor**: quem marcou costas, joelhos ou ombros no quiz recebe substitutos de baixo impacto automaticamente.
 - **Player de treino** igual ao mockup: exercício atual, músculos, tempo total, contagem regressiva, série 1/3, pausar, voltar/próximo, bipes nos 3 últimos segundos, vibração e tela sempre acesa.
-- **Biblioteca de 28 exercícios** com passo a passo, dica e versão mais fácil.
+- **Biblioteca de 27 exercícios** com passo a passo, dica e versão mais fácil.
 - **Bônus**: rotina noturna, mobilidade matinal e alívio das costas (guiadas no player), guia alimentar por preferência, planilha de evolução e suporte por WhatsApp.
 - **Progresso**: registro de peso com gráfico e meta, sequência de dias, treinos e minutos.
 - **Modo escuro** e funcionamento offline depois da primeira visita.
