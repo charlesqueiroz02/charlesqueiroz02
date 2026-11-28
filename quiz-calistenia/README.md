@@ -52,3 +52,38 @@ Não precisa de build command (é um site estático).
 `hero`, `image`, `text`, `small`, `alert`, `options`, `button`, `loading`, `social`,
 `height`, `weight`, `curve`, `chart`, `metric`, `cards`, `checklist`, `timer`,
 `vagas`, `video`, `offer`, `price`, `bonuses`, `guarantee`, `faq`, `quotes`, `spacer`.
+
+---
+
+# App de membros (`/app`)
+
+A área do aluno depois da compra, em `https://SEU-DOMINIO/app/`. É um app instalável
+no celular (PWA), feito com base no que o funil promete entregar e no mockup do
+aplicativo exibido na página de vendas.
+
+**O que tem:**
+
+- **Login** por nome + e-mail.
+- **Plano automático**: reaproveita as respostas do quiz (mesmo domínio). Se o aluno não fez o quiz neste aparelho, responde 5 perguntas rápidas.
+- **Desafio de 28 dias**: 4 semanas com progressão (mais tempo sob tensão e mais séries a cada semana), alternando Superior, Inferior, Corpo todo e Mobilidade.
+- **Adaptação por dor**: quem marcou costas, joelhos ou ombros no quiz recebe substitutos de baixo impacto automaticamente.
+- **Player de treino** igual ao mockup: exercício atual, músculos, tempo total, contagem regressiva, série 1/3, pausar, voltar/próximo, bipes nos 3 últimos segundos, vibração e tela sempre acesa.
+- **Biblioteca de 28 exercícios** com passo a passo, dica e versão mais fácil.
+- **Bônus**: rotina noturna, mobilidade matinal e alívio das costas (guiadas no player), guia alimentar por preferência, planilha de evolução e suporte por WhatsApp.
+- **Progresso**: registro de peso com gráfico e meta, sequência de dias, treinos e minutos.
+- **Modo escuro** e funcionamento offline depois da primeira visita.
+
+**Configurar** em `app/data.js`:
+
+- `supportWhatsApp`: número do suporte.
+- Exercícios: preencha `video` (mp4 em loop, sem som) ou `img` em cada exercício para trocar o emoji por um vídeo seu.
+- Treinos, semanas, bônus e cardápios: tudo no mesmo arquivo.
+
+**Página de obrigado do checkout**: configure na Kirvano/Lastlink o redirecionamento
+pós-compra para `https://SEU-DOMINIO/app/`.
+
+**Controle de acesso:** este é um site estático. Qualquer pessoa com o link consegue
+entrar (o progresso fica salvo no aparelho). Para liberar só para compradores, o
+caminho é: webhook da plataforma de pagamento → banco de dados (ex.: Supabase) →
+login por link mágico no e-mail. A lista `allowedEmails` em `data.js` serve só como
+bloqueio simples enquanto isso não existe.
