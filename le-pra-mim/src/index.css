@@ -1,0 +1,152 @@
+@import '@fontsource/atkinson-hyperlegible/400.css';
+@import '@fontsource/atkinson-hyperlegible/700.css';
+@import 'tailwindcss';
+
+/* Cores do tema em variáveis: claro (padrão), escuro e alto contraste */
+:root {
+  --bg: #fbf7ef;
+  --surface: #ffffff;
+  --surface-2: #f2ece0;
+  --ink: #1d1b16;
+  --muted: #5b564b;
+  --line: #ded6c6;
+  --accent: #0b5f58;
+  --accent-ink: #ffffff;
+  --accent-soft: #d7eeea;
+  --warn-bg: #fff1d6;
+  --warn-ink: #6b4300;
+  --warn-line: #e9b44c;
+  --danger: #a32020;
+  --mark: #ffe27a;
+  --mark-ink: #1d1b16;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --bg: #14130f;
+    --surface: #1f1d18;
+    --surface-2: #2a2720;
+    --ink: #f4efe4;
+    --muted: #bdb5a4;
+    --line: #3b372e;
+    --accent: #5fd3c4;
+    --accent-ink: #0b1a18;
+    --accent-soft: #173a36;
+    --warn-bg: #3a2c10;
+    --warn-ink: #ffd88a;
+    --warn-line: #8a6a24;
+    --danger: #ff8a80;
+    --mark: #6b5a12;
+    --mark-ink: #fff8dc;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='escuro'] {
+  --bg: #14130f;
+  --surface: #1f1d18;
+  --surface-2: #2a2720;
+  --ink: #f4efe4;
+  --muted: #bdb5a4;
+  --line: #3b372e;
+  --accent: #5fd3c4;
+  --accent-ink: #0b1a18;
+  --accent-soft: #173a36;
+  --warn-bg: #3a2c10;
+  --warn-ink: #ffd88a;
+  --warn-line: #8a6a24;
+  --danger: #ff8a80;
+  --mark: #6b5a12;
+  --mark-ink: #fff8dc;
+  color-scheme: dark;
+}
+
+/* Alto contraste: preto e amarelo, bordas fortes */
+:root[data-theme='contraste'] {
+  --bg: #000000;
+  --surface: #000000;
+  --surface-2: #111111;
+  --ink: #ffffff;
+  --muted: #ffffff;
+  --line: #ffffff;
+  --accent: #ffe500;
+  --accent-ink: #000000;
+  --accent-soft: #222200;
+  --warn-bg: #000000;
+  --warn-ink: #ffe500;
+  --warn-line: #ffe500;
+  --danger: #ff6b6b;
+  --mark: #ffe500;
+  --mark-ink: #000000;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-ink: var(--warn-ink);
+  --color-warn-line: var(--warn-line);
+  --color-danger: var(--danger);
+  --color-mark: var(--mark);
+  --color-mark-ink: var(--mark-ink);
+  --font-sans: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+html {
+  /* 20 px de base; a escala vem das preferências (tudo em rem acompanha) */
+  font-size: calc(20px * var(--font-scale, 1));
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Espaçamento de leitura (recomendações de acessibilidade para dislexia) */
+:root[data-spacing='on'] .reading {
+  letter-spacing: 0.06em;
+  word-spacing: 0.16em;
+  line-height: 1.9;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+[data-autofocus]:focus-visible {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.sr-only-focusable:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
