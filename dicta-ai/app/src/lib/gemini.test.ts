@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AUTO_MODELS, MAX_ATTEMPTS, getModeGuideline, isModelUnavailable, modelQueue, parseJson, refineText, testApiKey } from './gemini';
+import { AUTO_MODELS, MAX_ATTEMPTS, asTextList, getModeGuideline, isModelUnavailable, modelQueue, parseObject, refineText, testApiKey } from './gemini';
 
 // localStorage mínimo para rodar no ambiente Node
 function installLocalStorage() {
@@ -12,20 +12,27 @@ function installLocalStorage() {
   };
 }
 
-describe('parseJson', () => {
-  it('lê JSON puro e mescla com o fallback', () => {
-    const r = parseJson('{"refinedText":"oi"}', { refinedText: '', fillerWordsRemoved: [] as string[] });
-    expect(r).toEqual({ refinedText: 'oi', fillerWordsRemoved: [] });
+describe('parseObject', () => {
+  it('lê JSON puro', () => {
+    expect(parseObject('{"refinedText":"oi"}')).toEqual({ refinedText: 'oi' });
   });
 
   it('remove cercas de código ```json', () => {
-    const r = parseJson('```json\n{"a":1}\n```', { a: 0 });
-    expect(r.a).toBe(1);
+    expect(parseObject('```json\n{"a":1}\n```')).toEqual({ a: 1 });
   });
 
-  it('devolve o fallback quando o texto não é JSON', () => {
-    const fb = { refinedText: 'texto cru' };
-    expect(parseJson('isso não é json', fb)).toBe(fb);
+  it('devolve null quando não é um objeto JSON', () => {
+    expect(parseObject('isso não é json')).toBeNull();
+    expect(parseObject('[1,2]')).toBeNull();
+    expect(parseObject('"texto"')).toBeNull();
+  });
+});
+
+describe('asTextList', () => {
+  it('aceita lista, texto com vírgulas e descarta o resto', () => {
+    expect(asTextList(['né', 2, ' ', 'tipo'])).toEqual(['né', 'tipo']);
+    expect(asTextList('né, tipo assim')).toEqual(['né', 'tipo assim']);
+    expect(asTextList(null)).toEqual([]);
   });
 });
 

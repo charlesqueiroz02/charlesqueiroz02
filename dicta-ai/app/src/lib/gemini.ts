@@ -252,13 +252,30 @@ async function callGemini({ apiKey, model, parts, json = true }: CallOpts): Prom
   throw (best as { err: GeminiError } | null)?.err || new GeminiError('Nenhum modelo de IA disponível.');
 }
 
-export function parseJson<T>(text: string, fallback: T): T {
+// ---------- Resposta da IA: validada uma única vez, aqui na entrada ----------
+// A IA às vezes devolve campos com o tipo errado (lista como texto, número, null).
+// Tudo que sai deste módulo já tem o formato certo, e as telas não precisam desconfiar.
+
+type JsonObject = Record<string, unknown>;
+
+/** Lê o JSON da resposta; devolve null se não for um objeto (aí o texto é usado como está) */
+export function parseObject(text: string): JsonObject | null {
   try {
     const clean = text.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
-    return { ...fallback, ...JSON.parse(clean) };
+    const value: unknown = JSON.parse(clean);
+    return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as JsonObject) : null;
   } catch {
-    return fallback;
+    return null;
   }
+}
+
+export const asText = (v: unknown, fallback = ''): string => (typeof v === 'string' ? v : fallback);
+
+/** Lista de textos; aceita também "a, b" (texto separado por vírgula) */
+export function asTextList(v: unknown): string[] {
+  if (Array.isArray(v)) return v.filter((x): x is string => typeof x === 'string' && x.trim() !== '');
+  if (typeof v === 'string') return v.split(',').map((x) => x.trim()).filter(Boolean);
+  return [];
 }
 
 export interface AIContext {
@@ -279,7 +296,6 @@ export interface TranscribeResult {
   refinedText: string;
   detectedLanguage: string;
   fillerWordsRemoved: string[];
-  summary?: string;
 }
 
 export async function transcribeAudio(base64: string, mimeType: string, ctx: AIContext): Promise<TranscribeResult> {
@@ -294,19 +310,21 @@ Style: ${ctx.mode} — ${getModeGuideline(ctx.mode, ctx.formality, ctx.brevity)}
 ${ctx.customInstruction ? `Extra user instruction: ${ctx.customInstruction}` : ''}
 If the audio has no intelligible speech, return empty strings.
 Respond ONLY with JSON:
-{"rawTranscript":"literal transcription","refinedText":"final polished text","detectedLanguage":"e.g. Português (pt-BR)","fillerWordsRemoved":["..."],"summary":"one sentence"}`;
+{"rawTranscript":"literal transcription","refinedText":"final polished text","detectedLanguage":"e.g. Português (pt-BR)","fillerWordsRemoved":["..."]}`;
 
   const text = await callGemini({
     apiKey: ctx.apiKey,
     model: ctx.model,
     parts: [{ inlineData: { mimeType, data: base64 } }, { text: prompt }],
   });
-  return parseJson<TranscribeResult>(text, {
-    rawTranscript: text,
-    refinedText: text,
-    detectedLanguage: 'auto',
-    fillerWordsRemoved: [],
-  });
+  const o = parseObject(text);
+  if (!o) return { rawTranscript: text, refinedText: text, detectedLanguage: 'auto', fillerWordsRemoved: [] };
+  return {
+    rawTranscript: asText(o.rawTranscript),
+    refinedText: asText(o.refinedText),
+    detectedLanguage: asText(o.detectedLanguage, 'auto'),
+    fillerWordsRemoved: asTextList(o.fillerWordsRemoved),
+  };
 }
 
 export interface RefineResult {
@@ -326,7 +344,13 @@ ${dictLine(ctx.dictionary)}
 ${lang}
 Respond ONLY with JSON: {"refinedText":"...","fillerWordsRemoved":["..."],"detectedLanguage":"..."}`;
   const text = await callGemini({ apiKey: ctx.apiKey, model: ctx.model, parts: [{ text: prompt }] });
-  return parseJson<RefineResult>(text, { refinedText: text, fillerWordsRemoved: [] });
+  const o = parseObject(text);
+  if (!o) return { refinedText: text, fillerWordsRemoved: [], detectedLanguage: undefined };
+  return {
+    refinedText: asText(o.refinedText),
+    fillerWordsRemoved: asTextList(o.fillerWordsRemoved),
+    detectedLanguage: typeof o.detectedLanguage === 'string' ? o.detectedLanguage : undefined,
+  };
 }
 
 export async function applyVoiceCommand(current: string, command: string, ctx: AIContext): Promise<string> {
@@ -339,7 +363,8 @@ ${dictLine(ctx.dictionary)}
 Keep the same language unless asked to translate.
 Respond ONLY with JSON: {"updatedText":"...","actionApplied":"short description"}`;
   const text = await callGemini({ apiKey: ctx.apiKey, model: ctx.model, parts: [{ text: prompt }] });
-  return parseJson<{ updatedText: string }>(text, { updatedText: text }).updatedText;
+  const o = parseObject(text);
+  return o ? asText(o.updatedText) : text;
 }
 
 /** Teste rápido da chave */
@@ -361,5 +386,7 @@ Respond ONLY with JSON: {"command":"the instruction you heard","updatedText":"..
     model: ctx.model,
     parts: [{ inlineData: { mimeType, data: base64 } }, { text: prompt }],
   });
-  return parseJson(text, { updatedText: current, command: '' });
+  const o = parseObject(text);
+  if (!o) return { updatedText: current, command: '' };
+  return { command: asText(o.command), updatedText: asText(o.updatedText) };
 }
