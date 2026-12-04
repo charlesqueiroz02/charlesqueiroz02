@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
-import { Check, Copy, Volume2, Sparkles, AlertCircle, ArrowRight, FileDown, FileText, Share2, Pencil } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Check, Copy, Square, Volume2, Sparkles, AlertCircle, ArrowRight, FileDown, FileText, Share2, Pencil } from 'lucide-react';
 import { nativeShareText } from '../lib/native';
-import { speakText, soundEffects } from '../utils/audio';
+import { speakText, stopSpeaking, soundEffects } from '../utils/audio';
 import { copyToClipboard } from '../utils/clipboard';
 import { exportDocumentToPDF } from '../utils/pdfExport';
 import { splitFillers } from '../utils/fillers';
@@ -59,11 +59,23 @@ export const DiffViewer: React.FC<DiffViewerProps> = ({
     }
   };
 
-  const handlePlayTTS = () => {
-    setIsPlayingAudio(true);
+  // Leitura em voz alta: o mesmo botão inicia e para. O Android não avisa quando termina,
+  // então o "lendo…" dura o tempo estimado da fala (~150 palavras por minuto).
+  const ttsTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(ttsTimer.current), []);
+
+  const handleToggleTTS = () => {
+    clearTimeout(ttsTimer.current);
+    if (isPlayingAudio) {
+      stopSpeaking();
+      setIsPlayingAudio(false);
+      return;
+    }
     const lang = detectedLanguage?.toLowerCase().includes('en') ? 'en-US' : 'pt-BR';
     speakText(refinedText, lang);
-    setTimeout(() => setIsPlayingAudio(false), 3000);
+    setIsPlayingAudio(true);
+    const seconds = Math.max(3, (countWords(refinedText) / 150) * 60);
+    ttsTimer.current = setTimeout(() => setIsPlayingAudio(false), seconds * 1000);
   };
 
   // Texto bruto com os vícios removidos destacados
@@ -136,12 +148,13 @@ export const DiffViewer: React.FC<DiffViewerProps> = ({
         {/* Quick Action Buttons */}
         <div className="flex items-center gap-1.5 sm:gap-2">
           <button
-            onClick={handlePlayTTS}
+            onClick={handleToggleTTS}
+            aria-pressed={isPlayingAudio}
             className="p-2 text-zinc-400 hover:text-indigo-400 hover:bg-zinc-800/80 rounded-lg transition-colors text-xs flex items-center gap-1"
-            title="Ouvir leitura em voz alta" aria-label="Ouvir leitura em voz alta"
+            title={isPlayingAudio ? 'Parar leitura' : 'Ouvir leitura em voz alta'} aria-label={isPlayingAudio ? 'Parar leitura' : 'Ouvir leitura em voz alta'}
           >
-            <Volume2 className={`w-4 h-4 ${isPlayingAudio ? 'text-indigo-400 animate-pulse' : ''}`} />
-            <span className="hidden sm:inline">Ouvir</span>
+            {isPlayingAudio ? <Square className="w-4 h-4 text-indigo-400 fill-current" /> : <Volume2 className="w-4 h-4" />}
+            <span className="hidden sm:inline">{isPlayingAudio ? 'Parar' : 'Ouvir'}</span>
           </button>
           <button
             onClick={() => nativeShareText(refinedText)}
