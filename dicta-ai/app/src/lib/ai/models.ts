@@ -2,16 +2,19 @@
  * Catálogo de modelos do Gemini e escolha da ordem em que são tentados.
  * Lembra o último modelo que funcionou e os que não existem para a chave do usuário.
  */
+import { AI_CONFIG } from './config';
+
 const LAST_GOOD_MODEL_KEY = 'dicta_last_good_model';
+const UNAVAILABLE = new RegExp(AI_CONFIG.unavailableErrorPattern, 'i');
 const UNAVAILABLE_KEY = 'dicta_unavailable_models';
 
 /**
  * Fila automática: Flash-Lite primeiro (mais barato e rápido), depois Flash.
  * Os modelos 2.5 deixaram de ser liberados para chaves novas (erro "no longer
  * available to new users"), por isso saíram da lista.
- * Mesma lista em android/.../Gemini.java — mude as duas juntas.
+ * A lista está em shared/ai-config.json (a mesma usada pelo teclado Android).
  */
-export const AUTO_MODELS = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.8-flash', 'gemini-flash-latest'];
+export const AUTO_MODELS: string[] = AI_CONFIG.autoModels;
 
 export const MODEL_OPTIONS = [
   { id: 'auto', label: 'Automático (recomendado)' },
@@ -22,7 +25,8 @@ export const MODEL_OPTIONS = [
 ];
 
 /** Modelos antigos (1.x/2.x) que o Google não libera mais para chaves novas */
-export const isRetiredModel = (id: string) => /^gemini-(1|2)\./.test(id);
+const RETIRED = new RegExp(AI_CONFIG.retiredModelPattern);
+export const isRetiredModel = (id: string) => RETIRED.test(id);
 
 /** Modelo salvo nas Preferências que não existe mais vira "auto" */
 export function normalizeModelSetting(id: unknown): string {
@@ -58,7 +62,7 @@ export function isModelUnavailable(status: number, msg: string): boolean {
   if (status === 404) return true;
   if (status !== 400 && status !== 403) return false;
   if (/api key/i.test(msg) && !/model/i.test(msg)) return false;
-  return /no longer available|not found|not supported|unsupported|deprecated|is not available|does not exist|retired/i.test(msg);
+  return UNAVAILABLE.test(msg);
 }
 
 export function modelQueue(preferred?: string, apiKey = ''): string[] {

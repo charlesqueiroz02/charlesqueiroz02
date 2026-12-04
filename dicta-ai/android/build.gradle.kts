@@ -31,7 +31,8 @@ android {
             manifest.srcFile("AndroidManifest.xml")
             java.setSrcDirs(listOf("src"))
             res.setSrcDirs(listOf("res"))
-            assets.setSrcDirs(listOf("assets"))
+            // ../shared/ai-config.json: instruções da IA compartilhadas com o app web
+            assets.setSrcDirs(listOf("assets", "../shared"))
         }
         getByName("test") {
             java.setSrcDirs(listOf("test"))

@@ -15,7 +15,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** Cliente Gemini usado pelo teclado nativo (mesma lógica do app web). */
+/**
+ * Cliente Gemini usado pelo teclado nativo (mesma lógica do app web, app/src/lib/ai).
+ * Instruções, estilos e modelos vêm de AiConfig (shared/ai-config.json).
+ */
 public class Gemini {
 
     public static class GeminiException extends Exception {
@@ -32,52 +35,6 @@ public class Gemini {
     private static final int PER_MODEL_TIMEOUT_MS = 45000;
     private static final long TOTAL_BUDGET_MS = 120000;
     private static final long MAX_RETRY_WAIT_MS = 10000;
-    /**
-     * Flash-Lite primeiro (mais barato). Os modelos 2.5 deixaram de ser liberados para
-     * chaves novas ("no longer available to new users") e saíram da lista.
-     * Mesma lista de app/src/lib/gemini.ts — mude as duas juntas.
-     */
-    private static final String[] AUTO_MODELS = {
-            "gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.8-flash", "gemini-flash-latest"
-    };
-    private static final java.util.regex.Pattern UNAVAILABLE = java.util.regex.Pattern.compile(
-            "no longer available|not found|not supported|unsupported|deprecated|is not available|does not exist|retired",
-            java.util.regex.Pattern.CASE_INSENSITIVE);
-
-    /** Modelos antigos (1.x/2.x) que o Google não libera mais para chaves novas */
-    static boolean isRetired(String id) {
-        return id == null || id.startsWith("gemini-1.") || id.startsWith("gemini-2.");
-    }
-
-    static boolean isModelUnavailable(int code, String msg) {
-        if (code == 404) return true;
-        if (code != 400 && code != 403) return false;
-        String m = msg == null ? "" : msg.toLowerCase(Locale.ROOT);
-        if (m.contains("api key") && !m.contains("model")) return false;
-        return UNAVAILABLE.matcher(m).find();
-    }
-
-    static final String SYSTEM_PROMPT =
-            "You are Dicta AI, an expert speech-to-text editor and voice keyboard.\n" +
-            "Convert spoken speech into flawless, well formatted written text.\n" +
-            "1. Remove fillers, hesitations, repetitions and stuttering (PT: \"humm\", \"tipo assim\", \"né\", \"ééé\", \"então...\", \"aí\", \"sabe?\"; EN: \"um\", \"uh\", \"like\", \"you know\").\n" +
-            "2. Resolve self-corrections (\"às duas, não, às três e meia\" -> \"às três e meia\").\n" +
-            "3. Respect the user's personal dictionary spelling exactly.\n" +
-            "4. Apply the requested style without meta-commentary, never answer questions contained in the speech — only rewrite them.\n" +
-            "5. Preserve the author's voice, intent and language.";
-
-    static String modeGuideline(String mode, int formality, int brevity) {
-        String f = formality <= 2 ? "casual and conversational" : formality >= 4 ? "formal, executive and polished" : "natural and professional";
-        String b = brevity <= 2 ? "expand clearly with full details" : brevity >= 4 ? "ultra-concise, zero fluff" : "balanced length";
-        if ("email".equals(mode)) return "Format as an email with greeting, structured paragraphs and polite sign-off. Tone: " + f + ". Length: " + b + ".";
-        if ("bullet".equals(mode)) return "Format as structured bullet points / checklist, grouped logically. Length: " + b + ".";
-        if ("verbatim".equals(mode)) return "Keep the exact words and structure; only fix spelling, punctuation, capitalization and remove stutters/fillers. Do not paraphrase.";
-        if ("social".equals(mode)) return "Format as an engaging social post (LinkedIn/Instagram) with a hook and readable line breaks. Tone: " + f + ".";
-        if ("meeting".equals(mode)) return "Format as meeting minutes with sections: Pontos discutidos, Decisões, Próximas ações.";
-        if ("summary".equals(mode)) return "Provide an executive TL;DR summary in 1 to 3 punchy sentences.";
-        return "Format as a clear, direct chat message (WhatsApp/Telegram). Natural phrasing, emojis only if natural. Tone: " + f + ". Length: " + b + ".";
-    }
-
     /** Configuração sincronizada pelo app (SharedPreferences) */
     public static JSONObject config(Context ctx) {
         SharedPreferences p = ctx.getSharedPreferences("dicta", Context.MODE_PRIVATE);
@@ -107,11 +64,12 @@ public class Gemini {
         List<String> q = new ArrayList<String>();
         SharedPreferences p = ctx.getSharedPreferences("dicta", Context.MODE_PRIVATE);
         String last = p.getString("lastGoodModel", null);
-        if (isRetired(last)) last = null;
+        AiConfig ai = AiConfig.get(ctx);
+        if (AiConfig.isRetired(last, ai.retiredModel)) last = null;
         // Preferência antiga (ex.: gemini-2.5-flash) é tratada como "auto"
-        if (preferred != null && preferred.length() > 0 && !"auto".equals(preferred) && !isRetired(preferred)) q.add(preferred);
+        if (preferred != null && preferred.length() > 0 && !"auto".equals(preferred) && !AiConfig.isRetired(preferred, ai.retiredModel)) q.add(preferred);
         else if (last != null) q.add(last);
-        for (String m : AUTO_MODELS) if (!q.contains(m)) q.add(m);
+        for (String m : ai.autoModels) if (!q.contains(m)) q.add(m);
         List<String> skip = unavailable(p, apiKey);
         List<String> usable = new ArrayList<String>();
         for (String m : q) if (!skip.contains(m)) usable.add(m);
@@ -148,8 +106,9 @@ public class Gemini {
         StringBuilder prompt = new StringBuilder();
         prompt.append("Transcribe this audio with extreme accuracy, then rewrite it.\n");
         prompt.append("auto".equals(lang) ? "Detect the spoken language automatically.\n" : "The speech is in " + lang + ". Keep this language.\n");
-        if (dict.length() > 0) prompt.append("User dictionary (exact spelling): ").append(dict).append(".\n");
-        prompt.append("Style: ").append(mode).append(" — ").append(modeGuideline(mode, cfg.optInt("formality", 3), cfg.optInt("brevity", 3))).append("\n");
+        AiConfig ai = AiConfig.get(ctx);
+        if (dict.length() > 0) prompt.append(ai.dictionaryLine(dict.toString())).append("\n");
+        prompt.append("Style: ").append(mode).append(" — ").append(ai.styleGuideline(mode, cfg.optInt("formality", 3), cfg.optInt("brevity", 3))).append("\n");
         String extra = cfg.optString("customInstruction", "");
         if (extra.length() > 0) prompt.append("Extra user instruction: ").append(extra).append("\n");
         if (contextBefore != null && contextBefore.trim().length() > 0) {
@@ -160,7 +119,7 @@ public class Gemini {
 
         try {
             JSONObject body = new JSONObject();
-            body.put("systemInstruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", SYSTEM_PROMPT))));
+            body.put("systemInstruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", ai.systemPrompt))));
             JSONArray parts = new JSONArray();
             parts.put(new JSONObject().put("inlineData", new JSONObject()
                     .put("mimeType", mime)
@@ -235,7 +194,7 @@ public class Gemini {
                     } else {
                         String msg = "HTTP " + code;
                         try { msg = new JSONObject(resp).getJSONObject("error").optString("message", msg); } catch (Exception ignored) {}
-                        if (isModelUnavailable(code, msg)) {
+                        if (AiConfig.isModelUnavailable(code, msg, AiConfig.get(ctx).unavailableError)) {
                             // não conta como tentativa: o modelo não existe para esta chave
                             android.util.Log.w("Dicta", "Modelo " + model + " indisponível: " + msg);
                             markUnavailable(prefs, apiKey, model);

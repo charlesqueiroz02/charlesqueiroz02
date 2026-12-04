@@ -2,6 +2,7 @@
 
 - `app/` → app web (React + Vite + Tailwind). IA via Gemini direto do aparelho. Ver `app/README.md`.
 - `android/` → casca nativa (WebView) + teclado de sistema (InputMethodService) em Java.
+- `shared/ai-config.json` → instruções da IA, estilos e modelos, compartilhados pelo app e pelo teclado.
 - `docs/` → material da Play Store: passo a passo do Play Console, ficha da loja, política de
   privacidade, guia dos testadores e imagens. Ver `docs/README.md`.
 

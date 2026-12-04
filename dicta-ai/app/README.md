@@ -35,8 +35,10 @@ src/
   App.tsx                 estado principal, gravação e chamadas à IA
   main.tsx                entrada (com ErrorBoundary)
   types/index.ts          tipos e lista única de estilos (DICTATION_MODES)
+  hooks/                  useLocalData, useRecorder, useDictation, useErrorBanner, useToast
   lib/
-    gemini.ts             cliente Gemini (fila de modelos, limites de tempo, prompts)
+    gemini.ts             ações de IA (transcrever, refinar, comandos)
+    ai/                   client (chamada e tentativas), models, prompts, response, config
     modes.ts              rótulos/ícones/cores dos estilos
     native.ts             ponte com o app Android (window.DictaNative)
     useDialog.ts          Esc/foco para modais
@@ -56,9 +58,9 @@ preferências de som/vibração e validação de upload.
 
 ## Notas
 
-- A lógica de prompt existe em duas cópias: `src/lib/gemini.ts` (app) e
-  `android/src/com/dictaai/app/Gemini.java` (teclado nativo). Ao mudar uma, mude a outra.
-- A lista de modelos (`AUTO_MODELS`) também existe nas duas cópias. Modelos 1.x/2.x são
-  tratados como aposentados (`isRetiredModel`) e nunca são chamados.
+- As instruções da IA (prompt geral, guia de cada estilo, tom/tamanho), a lista de modelos e as
+  regras de modelo aposentado/indisponível ficam em **`../shared/ai-config.json`**, usado pelo
+  app (`src/lib/ai/config.ts`) e pelo teclado Android (`AiConfig.java`, lido de dentro do APK).
+  Mude só ali.
 - Uploads de áudio têm limite de 14 MB (o Gemini aceita ~20 MB por requisição em base64).
 - Backups exportados nunca incluem a chave da IA; ao importar, tudo é validado.
