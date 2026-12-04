@@ -25,7 +25,7 @@ import { copyToClipboard } from './utils/clipboard';
 import { MODES } from './lib/modes';
 import { newId } from './utils/id';
 import { countWords, timeSavedSeconds } from './utils/stats';
-import { AIContext, transcribeAudio, refineText, applyVoiceCommand, applyVoiceCommandAudio } from './lib/gemini';
+import { AIContext, GeminiError, TranscribeResult, transcribeAudio, refineText, applyVoiceCommand, applyVoiceCommandAudio } from './lib/gemini';
 import { blobToBase64, getAppVersion, isNativeApp, saveOrShareFile, syncNativeConfig } from './lib/native';
 
 const SAMPLE_MESSY_SPEECHES = [
@@ -126,8 +126,6 @@ export default function App() {
   const recorderRef = useRef<VoiceRecordingManager | null>(null);
   const timerRef = useRef<any>(null);
   const durationRef = useRef(0);
-  const lastAudioRef = useRef<{ base64: string; mime: string } | null>(null);
-  const lastTextRef = useRef<string>('');
   // Sempre aponta para a versão mais recente de handleStopRecording (o setInterval guardaria uma cópia antiga)
   const stopRecordingRef = useRef<() => void>(() => {});
 
@@ -187,9 +185,10 @@ export default function App() {
     customInstruction: settings.customInstruction,
   });
 
-  const fail = (err: any, retry: boolean) => {
-    setErrorMessage(err?.message || 'Algo deu errado.');
-    setCanRetry(retry);
+  const fail = (err: unknown, retryable: boolean) => {
+    setErrorMessage(err instanceof Error && err.message ? err.message : 'Algo deu errado.');
+    // Erro "fatal" (chave inválida, fala não entendida…) não melhora repetindo
+    setCanRetry(retryable && !(err instanceof GeminiError && err.fatal));
   };
 
   // ---------- Botão voltar do Android ----------
@@ -264,178 +263,195 @@ export default function App() {
 
     const blob = await manager.stop();
     const live = manager.getLiveText() || liveInterimText.trim();
-
-    if (blob && blob.size > 1500 && durationRef.current >= 1) {
-      setIsProcessingAI(true);
-      try {
-        const { blob: audio, mime } = await toGeminiAudio(blob);
-        const base64 = await blobToBase64(audio);
-        lastAudioRef.current = { base64, mime };
-        await runTranscription(base64, mime, live);
-      } finally {
-        setIsProcessingAI(false);
-      }
-    } else if (live) {
-      await processTextRefine(live);
-    } else {
+    const audioBlob = blob && blob.size > 1500 && durationRef.current >= 1 ? blob : null;
+    if (!audioBlob && !live) {
       fail(new Error('Gravação muito curta. Segure um pouco mais e fale perto do microfone.'), false);
+      return;
     }
+    await runAi(async () => {
+      if (!audioBlob) return dictateFromText(live);
+      const { blob: audio, mime } = await toGeminiAudio(audioBlob);
+      const base64 = await blobToBase64(audio);
+      return dictateFromAudio({ base64, mime, fallbackText: live });
+    }, { retryable: true });
   };
 
   stopRecordingRef.current = handleStopRecording;
 
   const handleToggleRecording = () => (isRecording ? handleStopRecording() : handleStartRecording());
 
-  // ---------- IA ----------
-  /** Devolve true se o texto final foi gerado (direto ou pelo fallback da prévia ao vivo) */
-  const runTranscription = async (base64: string, mime: string, fallbackText = ''): Promise<boolean> => {
-    setErrorMessage(null);
-    try {
-      const data = await transcribeAudio(base64, mime, aiCtx());
-      if (typeof data.refinedText !== 'string' || !data.refinedText.trim()) {
-        fail(new Error('Não entendi nenhuma fala nesse áudio. Tente de novo em um lugar mais silencioso.'), false);
-        return false;
-      }
-      handleProcessingSuccess(
-        data.rawTranscript || fallbackText,
-        data.refinedText,
-        data.fillerWordsRemoved || [],
-        data.detectedLanguage || 'auto'
-      );
-      return true;
-    } catch (err: any) {
-      if (fallbackText && !err?.fatal) return processTextRefine(fallbackText);
-      fail(err, !err?.fatal);
-      return false;
-    }
-  };
-
-  const processTextRefine = async (text: string, mode: DictationMode = selectedMode): Promise<boolean> => {
+  // ---------- IA: roteiro único ----------
+  // Toda ação de IA passa por runAi: uma de cada vez, o "processando" é ligado e desligado só
+  // aqui e há um único caminho de erro. As tarefas apenas chamam a IA e entregam o resultado
+  // a saveNewDictation (ditado novo) ou applyEdit (edição do texto atual).
+  const busyRef = useRef(false);
+  const runAi = async <T,>(task: () => Promise<T>, opts: { retryable: boolean }): Promise<T | null> => {
+    if (busyRef.current) return null;
+    busyRef.current = true;
     setIsProcessingAI(true);
     setErrorMessage(null);
-    lastTextRef.current = text;
-    lastAudioRef.current = null;
     try {
-      const data = await refineText(text, aiCtx(mode));
-      handleProcessingSuccess(text, data.refinedText?.trim() ? data.refinedText : text, data.fillerWordsRemoved || [], data.detectedLanguage || 'auto', mode);
-      return true;
-    } catch (err: any) {
-      fail(err, !err?.fatal);
-      return false;
+      return await task();
+    } catch (err) {
+      fail(err, opts.retryable);
+      return null;
     } finally {
+      busyRef.current = false;
       setIsProcessingAI(false);
     }
   };
 
-  const handleRetry = async () => {
-    setErrorMessage(null);
-    if (lastAudioRef.current) {
-      setIsProcessingAI(true);
-      try {
-        await runTranscription(lastAudioRef.current.base64, lastAudioRef.current.mime);
-      } finally {
-        setIsProcessingAI(false);
-      }
-    } else if (lastTextRef.current) {
-      await processTextRefine(lastTextRef.current);
+  /** Último pedido de ditado, para o botão "Tentar novamente" */
+  type DictationRequest =
+    | { kind: 'audio'; base64: string; mime: string; fallbackText: string }
+    | { kind: 'text'; text: string };
+  const lastRequestRef = useRef<DictationRequest | null>(null);
+
+  /** Ditado a partir de áudio; se a IA falhar e houver prévia ao vivo, refina o texto da prévia */
+  const dictateFromAudio = async (req: { base64: string; mime: string; fallbackText: string }) => {
+    lastRequestRef.current = { kind: 'audio', ...req };
+    let data: TranscribeResult;
+    try {
+      data = await transcribeAudio(req.base64, req.mime, aiCtx());
+    } catch (err) {
+      if (req.fallbackText && !(err instanceof GeminiError && err.fatal)) return dictateFromText(req.fallbackText);
+      throw err;
     }
+    if (!data.refinedText.trim()) {
+      throw new GeminiError('Não entendi nenhuma fala nesse áudio. Tente de novo em um lugar mais silencioso.', true);
+    }
+    saveNewDictation({
+      raw: data.rawTranscript || req.fallbackText,
+      refined: data.refinedText,
+      fillers: data.fillerWordsRemoved,
+      lang: data.detectedLanguage,
+      mode: selectedMode,
+    });
   };
 
-  const handleProcessingSuccess = (raw: string, refined: string, fillers: string[], lang: string, mode: DictationMode = selectedMode) => {
-    setRawCapturedText(raw);
-    setRefinedText(refined);
-    setFillerWordsRemoved(fillers);
-    setDetectedLanguage(lang);
+  const dictateFromText = async (text: string, mode: DictationMode = selectedMode) => {
+    lastRequestRef.current = { kind: 'text', text };
+    const data = await refineText(text, aiCtx(mode));
+    saveNewDictation({
+      raw: text,
+      refined: data.refinedText.trim() ? data.refinedText : text,
+      fillers: data.fillerWordsRemoved,
+      lang: data.detectedLanguage || 'auto',
+      mode,
+    });
+  };
+
+  const handleRetry = async () => {
+    const req = lastRequestRef.current;
+    if (!req) return;
+    await runAi(() => (req.kind === 'audio' ? dictateFromAudio(req) : dictateFromText(req.text)), { retryable: true });
+  };
+
+  // ---------- Resultado: ditado novo ou edição do texto atual ----------
+  /** Entrada do histórico que o texto na tela representa (edições a atualizam) */
+  const [currentNoteId, setCurrentNoteId] = useState<string | null>(null);
+
+  /** Ditado novo: mostra, toca o som, copia (se ligado) e cria a entrada no histórico */
+  const saveNewDictation = (r: { raw: string; refined: string; fillers: string[]; lang: string; mode: DictationMode }) => {
+    setRawCapturedText(r.raw);
+    setRefinedText(r.refined);
+    setFillerWordsRemoved(r.fillers);
+    setDetectedLanguage(r.lang);
     setCanRetry(false);
     soundEffects.playSuccessSound();
-    if (settings.autoCopy) copyToClipboard(refined).then(() => showToast('Texto copiado ✓'));
+    if (settings.autoCopy) copyToClipboard(r.refined).then(() => showToast('Texto copiado ✓'));
 
     const note: DictationNote = {
       id: newId(),
       timestamp: Date.now(),
-      rawText: raw,
-      refinedText: refined,
-      mode,
-      detectedLanguage: lang,
-      fillerWordsRemoved: fillers,
+      rawText: r.raw,
+      refinedText: r.refined,
+      mode: r.mode,
+      detectedLanguage: r.lang,
+      fillerWordsRemoved: r.fillers,
       durationSeconds: durationRef.current,
-      wordCount: countWords(refined),
+      wordCount: countWords(r.refined),
     };
+    setCurrentNoteId(note.id);
     setNotesHistory((prev) => [note, ...prev]);
   };
 
+  /** O histórico acompanha as edições do texto atual */
+  const updateCurrentNote = (patch: { refinedText: string; mode?: DictationMode }) => {
+    if (!currentNoteId) return;
+    setNotesHistory((prev) =>
+      prev.map((n) => (n.id === currentNoteId ? { ...n, ...patch, wordCount: countWords(patch.refinedText) } : n))
+    );
+  };
+
+  /** Edição feita pela IA (comando ou troca de estilo) */
+  const applyEdit = (refined: string, mode?: DictationMode) => {
+    setRefinedText(refined);
+    updateCurrentNote(mode ? { refinedText: refined, mode } : { refinedText: refined });
+    soundEffects.playSuccessSound();
+  };
+
+  /** Edição manual: o histórico é salvo quando a pessoa para de digitar, não a cada tecla */
+  const editSaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const handleManualEdit = (text: string) => {
+    setRefinedText(text);
+    clearTimeout(editSaveTimer.current);
+    editSaveTimer.current = setTimeout(() => updateCurrentNote({ refinedText: text }), 600);
+  };
+
+  // ---------- Ações de IA sobre o texto atual ----------
   const handleApplyVoiceCommand = async (command: string) => {
     if (!refinedText.trim()) return;
-    setIsProcessingAI(true);
-    try {
+    await runAi(async () => {
       const updated = await applyVoiceCommand(refinedText, command, aiCtx());
-      if (typeof updated !== 'string' || !updated.trim()) {
-        fail(new Error('A IA não devolveu um texto editado. Seu texto foi mantido — tente reformular o comando.'), false);
-      } else {
-        setRefinedText(updated);
-        soundEffects.playSuccessSound();
+      if (!updated.trim()) {
+        throw new GeminiError('A IA não devolveu um texto editado. Seu texto foi mantido — tente reformular o comando.', true);
       }
-    } catch (err: any) {
-      fail(err, false);
-    } finally {
-      setIsProcessingAI(false);
-    }
+      applyEdit(updated);
+    }, { retryable: false });
   };
 
   const handleApplyAudioCommand = async (blob: Blob) => {
     if (!refinedText.trim()) return;
-    setIsProcessingAI(true);
-    try {
+    await runAi(async () => {
       const { blob: audio, mime } = await toGeminiAudio(blob);
       const res = await applyVoiceCommandAudio(refinedText, await blobToBase64(audio), mime, aiCtx());
-      if (typeof res.updatedText !== 'string' || !res.updatedText.trim()) {
-        fail(new Error('Não entendi o comando falado. Seu texto foi mantido — tente de novo ou digite o comando.'), false);
-        return;
+      if (!res.updatedText.trim()) {
+        throw new GeminiError('Não entendi o comando falado. Seu texto foi mantido — tente de novo ou digite o comando.', true);
       }
-      setRefinedText(res.updatedText);
+      applyEdit(res.updatedText);
       if (res.command) showToast(`✓ ${res.command}`);
-      soundEffects.playSuccessSound();
-    } catch (err: any) {
-      fail(err, false);
-    } finally {
-      setIsProcessingAI(false);
-    }
+    }, { retryable: false });
   };
 
   const handleSwitchMode = async (newMode: DictationMode) => {
     // Evita duas reescritas ao mesmo tempo (a resposta mais lenta sobrescreveria a outra)
-    if (isProcessingAI) return;
+    if (busyRef.current) return;
     setSelectedMode(newMode);
     const source = rawCapturedText || refinedText;
     if (!source || isRecording) return;
-    setIsProcessingAI(true);
-    try {
+    await runAi(async () => {
       const data = await refineText(source, aiCtx(newMode));
-      if (data.refinedText?.trim()) setRefinedText(data.refinedText);
-    } catch (err: any) {
-      fail(err, false);
-    } finally {
-      setIsProcessingAI(false);
-    }
+      if (data.refinedText.trim()) applyEdit(data.refinedText, newMode);
+    }, { retryable: false });
   };
 
+  // ---------- Ditado novo a partir de arquivo ou exemplo ----------
   const handleAudioUploaded = async (dataUrl: string, mimeType: string, filename: string) => {
-    setIsProcessingAI(true);
     durationRef.current = 0;
-    try {
-      const base64 = dataUrl.replace(/^data:[^;]+;base64,/, '');
-      const mime = mimeType.split(';')[0] || 'audio/mpeg';
-      lastAudioRef.current = { base64, mime };
-      if (await runTranscription(base64, mime, '')) showToast(`Arquivo "${filename}" processado`);
-    } finally {
-      setIsProcessingAI(false);
-    }
+    const base64 = dataUrl.replace(/^data:[^;]+;base64,/, '');
+    const mime = mimeType.split(';')[0] || 'audio/mpeg';
+    const done = await runAi(async () => {
+      await dictateFromAudio({ base64, mime, fallbackText: '' });
+      return true;
+    }, { retryable: true });
+    if (done) showToast(`Arquivo "${filename}" processado`);
   };
 
   const handleTestSample = (sampleText: string) => {
     setLiveInterimText(sampleText);
     durationRef.current = 0;
-    processTextRefine(sampleText);
+    runAi(() => dictateFromText(sampleText), { retryable: true });
   };
 
   // ---------- Dicionário / histórico / backup ----------
@@ -696,7 +712,7 @@ export default function App() {
                   fillerWordsRemoved={fillerWordsRemoved}
                   detectedLanguage={detectedLanguage}
                   mode={selectedMode}
-                  onEditText={setRefinedText}
+                  onEditText={handleManualEdit}
                 />
                 <VoiceCommandBar
                   currentText={refinedText}
@@ -781,6 +797,7 @@ export default function App() {
           setRawCapturedText(note.rawText);
           setFillerWordsRemoved(note.fillerWordsRemoved);
           setSelectedMode(note.mode);
+          setCurrentNoteId(note.id);
           setActiveTab('studio');
           setIsHistoryOpen(false);
         }}
