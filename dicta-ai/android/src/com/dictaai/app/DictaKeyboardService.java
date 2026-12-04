@@ -1,6 +1,8 @@
 package com.dictaai.app;
 
 import android.Manifest;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -56,6 +58,12 @@ public class DictaKeyboardService extends InputMethodService {
     private String mode = "auto";
     private String lastInserted = null;
     private String currentPackage = "";
+    /** Campo de senha em foco: ditado desativado. Modo anônimo: sem enviar contexto à IA. */
+    private boolean passwordField = false, incognitoField = false;
+    /** Muda a cada campo novo; o texto da IA só entra no mesmo campo em que o ditado começou. */
+    private int inputSession = 0;
+    private String activeFieldKey = "";
+    private String recordingFieldKey = "";
     private ToneGenerator tone;
     /** Configuração sincronizada pelo app; relida ao abrir o teclado (evita parse de JSON a cada toque) */
     private JSONObject cfg = new JSONObject();
@@ -233,10 +241,22 @@ public class DictaKeyboardService extends InputMethodService {
     public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
         currentPackage = info != null && info.packageName != null ? info.packageName : "";
+        passwordField = info != null && FieldSafety.isPassword(info.inputType);
+        incognitoField = info != null && FieldSafety.isIncognito(info.imeOptions);
+        if (!restarting) inputSession++;
+        activeFieldKey = FieldSafety.fieldKey(currentPackage, info != null ? info.fieldId : 0, inputSession);
         cfg = Gemini.config(this);
         if (!restarting) lastInserted = null;
         refreshMic();
         if (!recording && !processing) setIdleStatus();
+    }
+
+    @Override
+    public void onFinishInput() {
+        // Campo fechado: um resultado da IA que chegar depois não pode ser inserido em outro lugar
+        inputSession++;
+        activeFieldKey = "";
+        super.onFinishInput();
     }
 
     @Override
@@ -247,7 +267,9 @@ public class DictaKeyboardService extends InputMethodService {
 
     private void setIdleStatus() {
         if (status == null) return;
-        if (cfg.optString("apiKey", "").length() == 0) {
+        if (passwordField) {
+            setStatus("Campo de senha — ditado desativado por segurança", C_MUTED, false);
+        } else if (cfg.optString("apiKey", "").length() == 0) {
             setStatus("Toque aqui para abrir o Dicta e configurar a chave da IA", C_REC, true);
         } else if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             setStatus("Toque aqui para liberar o microfone no app Dicta", C_REC, true);
@@ -294,6 +316,7 @@ public class DictaKeyboardService extends InputMethodService {
     private void toggleMic() {
         if (processing) return;
         if (recording) { stopAndProcess(); return; }
+        if (passwordField) { setIdleStatus(); return; }
         cfg = Gemini.config(this);
         if (cfg.optString("apiKey", "").length() == 0) { openApp(); return; }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) { openApp(); return; }
@@ -315,6 +338,7 @@ public class DictaKeyboardService extends InputMethodService {
             recorder.start();
             recording = true;
             recStart = System.currentTimeMillis();
+            recordingFieldKey = activeFieldKey;
             beep(true);
             haptic(25);
             refreshMic();
@@ -344,7 +368,18 @@ public class DictaKeyboardService extends InputMethodService {
     private void cancelRecording() {
         recording = false;
         releaseRecorder();
+        deleteAudio();
         refreshMic();
+    }
+
+    /** A gravação não fica guardada no aparelho depois de usada. */
+    private void deleteAudio() {
+        if (audioFile != null && audioFile.exists() && !audioFile.delete()) audioFile.deleteOnExit();
+    }
+
+    private void copyToClipboard(String text) {
+        ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Dicta", text));
     }
 
     private void releaseRecorder() {
@@ -362,6 +397,7 @@ public class DictaKeyboardService extends InputMethodService {
         beep(false);
         haptic(20);
         if (dur < 800 || audioFile == null || audioFile.length() < 1000) {
+            deleteAudio();
             refreshMic();
             setStatus("Muito curto — segure o assunto por mais tempo", C_REC, false);
             return;
@@ -371,17 +407,28 @@ public class DictaKeyboardService extends InputMethodService {
         setStatus("✨ IA refinando seu texto…", 0xFFC4B5FD, false);
 
         final String m = resolveMode();
-        final String before = textBefore(600);
+        final String fieldAtStart = recordingFieldKey;
+        // Em modo anônimo nada do que já está no campo vai para a IA
+        final String before = incognitoField ? "" : textBefore(600);
         new Thread(new Runnable() {
             public void run() {
                 try {
-                    byte[] data = readFile(audioFile);
+                    byte[] data;
+                    try {
+                        data = readFile(audioFile);
+                    } finally {
+                        deleteAudio();
+                    }
                     final String text = Gemini.transcribe(DictaKeyboardService.this, data, "audio/aac", m, before);
                     ui.post(new Runnable() {
                         public void run() {
                             processing = false;
                             if (text.length() == 0) {
                                 setStatus("Não entendi nenhuma fala. Tente de novo.", C_REC, false);
+                            } else if (!fieldAtStart.equals(activeFieldKey)) {
+                                // O usuário trocou de conversa/app enquanto a IA respondia
+                                copyToClipboard(text);
+                                setStatus("O campo mudou — texto copiado, toque e segure para colar", C_MUTED, false);
                             } else {
                                 commit(text, true);
                                 haptic(15);

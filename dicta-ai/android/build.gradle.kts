@@ -33,6 +33,9 @@ android {
             res.setSrcDirs(listOf("res"))
             assets.setSrcDirs(listOf("assets"))
         }
+        getByName("test") {
+            java.setSrcDirs(listOf("test"))
+        }
     }
 
     signingConfigs {
@@ -58,8 +61,18 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    testOptions {
+        // Testes de lógica pura rodam na JVM; métodos do Android devolvem valores padrão
+        unitTests.isReturnDefaultValues = true
+    }
+
     lint {
         abortOnError = true
         checkReleaseBuilds = true
     }
+}
+
+dependencies {
+    // Só para os testes (não vai para o app)
+    testImplementation("junit:junit:4.13.2")
 }
