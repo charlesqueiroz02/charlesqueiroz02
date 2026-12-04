@@ -5,7 +5,8 @@ import {
 } from 'lucide-react';
 import { useDialog } from '../lib/useDialog';
 import { ToneSettings } from '../types';
-import { MODEL_OPTIONS, testApiKey } from '../lib/gemini';
+import { MODEL_OPTIONS } from '../lib/ai/models';
+import { testApiKey } from '../lib/ai/client';
 import { openExternal } from '../lib/native';
 
 interface SettingsModalProps {

@@ -5,7 +5,7 @@
  */
 import { DictationNote, DictionaryItem, ToneSettings, isDictationMode } from '../types';
 import { newId } from './id';
-import { normalizeModelSetting } from '../lib/gemini';
+import { normalizeModelSetting } from '../lib/ai/models';
 
 export const MAX_HISTORY = 500;
 export const MAX_DICTIONARY = 1000;

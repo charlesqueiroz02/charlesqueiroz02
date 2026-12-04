@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AUTO_MODELS, MAX_ATTEMPTS, asTextList, getModeGuideline, isModelUnavailable, modelQueue, parseObject, refineText, testApiKey } from './gemini';
+import { refineText } from './gemini';
+import { MAX_ATTEMPTS, testApiKey } from './ai/client';
+import { AUTO_MODELS, isModelUnavailable, modelQueue } from './ai/models';
+import { getModeGuideline } from './ai/prompts';
+import { asTextList, parseObject } from './ai/response';
 
 // localStorage mínimo para rodar no ambiente Node
 function installLocalStorage() {

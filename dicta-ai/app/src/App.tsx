@@ -25,7 +25,8 @@ import { copyToClipboard } from './utils/clipboard';
 import { MODES } from './lib/modes';
 import { newId } from './utils/id';
 import { countWords, timeSavedSeconds } from './utils/stats';
-import { AIContext, GeminiError, TranscribeResult, transcribeAudio, refineText, applyVoiceCommand, applyVoiceCommandAudio } from './lib/gemini';
+import { AIContext, TranscribeResult, transcribeAudio, refineText, applyVoiceCommand, applyVoiceCommandAudio } from './lib/gemini';
+import { GeminiError } from './lib/ai/client';
 import { blobToBase64, getAppVersion, isNativeApp, saveOrShareFile, syncNativeConfig } from './lib/native';
 
 const SAMPLE_MESSY_SPEECHES = [
