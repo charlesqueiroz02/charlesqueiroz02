@@ -379,8 +379,9 @@ public class DictaKeyboardService extends InputMethodService {
 
         final String m = resolveMode();
         final String fieldAtStart = recordingFieldKey;
-        // Em modo anônimo nada do que já está no campo vai para a IA
-        final String before = incognitoField ? "" : editor.textBefore(600);
+        // O texto já escrito só vai para a IA se a pessoa permitiu no app, e nunca em modo anônimo
+        boolean contextAllowed = Gemini.config(this).optBoolean("keyboardContext", false);
+        final String before = (incognitoField || !contextAllowed) ? "" : editor.textBefore(600);
         new Thread(new Runnable() {
             public void run() {
                 try {

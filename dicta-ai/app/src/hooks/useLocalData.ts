@@ -15,6 +15,7 @@ const DEFAULT_SETTINGS: ToneSettings = {
   apiKey: '',
   model: 'auto',
   customInstruction: '',
+  keyboardContext: false,
 };
 
 /** setItem pode lançar (cota cheia, modo privado): nunca deixe isso quebrar a tela */
@@ -83,6 +84,7 @@ export function useLocalData() {
       dictionary: dictionary.map((d) => d.term),
       sounds: settings.soundEffects,
       haptics: settings.hapticFeedback,
+      keyboardContext: settings.keyboardContext,
     });
   }, [settings, dictionary, selectedMode]);
 
@@ -103,8 +105,8 @@ export function useLocalData() {
 
   // ---------- Backup ----------
   const exportBackup = () => {
-    const { apiKey, ...safeSettings } = settings;
-    void apiKey;
+    const { apiKey, keyboardContext, ...safeSettings } = settings;
+    void apiKey; void keyboardContext;
     const data = { app: 'dicta-ai', version: 2, exportedAt: new Date().toISOString(), settings: safeSettings, dictionary, history: notesHistory };
     saveOrShareFile(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), `dicta-backup-${new Date().toISOString().slice(0, 10)}.json`);
   };
@@ -123,7 +125,8 @@ export function useLocalData() {
             .slice(0, MAX_HISTORY);
         });
       }
-      setSettings((prev) => ({ ...prev, ...data.settings, apiKey: prev.apiKey }));
+      // A chave e o consentimento do teclado são deste aparelho: o backup não os altera
+      setSettings((prev) => ({ ...prev, ...data.settings, apiKey: prev.apiKey, keyboardContext: prev.keyboardContext }));
       return true;
     } catch {
       return false;

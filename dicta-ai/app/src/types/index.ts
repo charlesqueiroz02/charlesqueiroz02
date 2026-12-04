@@ -37,4 +37,5 @@ export interface ToneSettings {
   apiKey: string; // chave Gemini guardada só no aparelho
   model: string; // 'auto' ou id do modelo
   customInstruction: string; // instrução fixa extra (ex.: assinatura)
+  keyboardContext: boolean; // pessoa aceitou que o teclado envie o texto antes do cursor à IA
 }

@@ -76,7 +76,7 @@ export function sanitizeSettings(raw: unknown): Partial<ToneSettings> {
   if (model && /^[a-z0-9.\-]+$/i.test(model)) out.model = normalizeModelSetting(model);
   const ci = str(raw.customInstruction, MAX_INSTRUCTION);
   if (ci !== undefined) out.customInstruction = ci;
-  for (const k of ['autoCopy', 'hapticFeedback', 'soundEffects'] as const) {
+  for (const k of ['autoCopy', 'hapticFeedback', 'soundEffects', 'keyboardContext'] as const) {
     if (typeof raw[k] === 'boolean') out[k] = raw[k] as boolean;
   }
   return out;

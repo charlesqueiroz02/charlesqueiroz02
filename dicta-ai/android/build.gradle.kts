@@ -22,8 +22,8 @@ android {
         minSdk = 24
         targetSdk = 36
         // Aumente os dois a cada versão enviada à Play Store
-        versionCode = 24
-        versionName = "2.1.2"
+        versionCode = 25
+        versionName = "2.1.3"
     }
 
     sourceSets {

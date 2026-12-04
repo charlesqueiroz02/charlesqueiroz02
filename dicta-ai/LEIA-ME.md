@@ -38,6 +38,12 @@ instala tudo; sem ele, use o *command-line tools* e
     cd app && npm run lint && npm test && npm run build
     cd android && ./gradlew test lintRelease      # requer ANDROID_HOME
 
+## Versão 2.1.3 — privacidade
+- Aviso em destaque na aba Teclado: o texto antes do cursor só vai para a IA depois de você
+  tocar em "Permitir contexto" (e dá para revogar). Sem permissão, o teclado envia só o áudio.
+  Quem atualizar precisa permitir uma vez para manter o comportamento anterior.
+- Fonte Plus Jakarta Sans embutida no app: nenhuma chamada ao Google Fonts.
+
 ## Versão 2.1.2 — correções da segunda revisão
 - Trocar de estilo ou dar um comando e abrir outra nota antes da resposta não sobrescreve mais
   a nota aberta: o resultado vai só para o histórico da nota original.

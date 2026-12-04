@@ -42,6 +42,11 @@ describe('sanitizeSettings', () => {
     expect(s).toEqual({ brevity: 5, soundEffects: false });
   });
 
+  it('aceita o consentimento do teclado só como booleano', () => {
+    expect(sanitizeSettings({ keyboardContext: true })).toEqual({ keyboardContext: true });
+    expect(sanitizeSettings({ keyboardContext: 'sim' })).toEqual({});
+  });
+
   it('valida idioma e modelo', () => {
     expect(sanitizeSettings({ language: 'pt-BR', model: 'gemini-3.8-flash' })).toEqual({ language: 'pt-BR', model: 'gemini-3.8-flash' });
     // modelo aposentado pelo Google volta para Automático

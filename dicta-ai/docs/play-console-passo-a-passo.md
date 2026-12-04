@@ -118,9 +118,9 @@ Mande o link junto com a mensagem pronta de `guia-testadores.md`.
   como foi o teste (quantas pessoas, que feedback recebeu, o que mudou). Anote os
   comentários dos testadores durante o teste para responder.
 
-## 8. Recomendado antes da produção
-O teclado envia à IA até 600 caracteres do texto antes do cursor quando você toca no
-microfone. Isso está na política de privacidade, mas a política de dados do Google Play
-costuma exigir também um **aviso dentro do app, com consentimento**, quando o dado não é
-óbvio para o usuário. Vale incluir esse aviso na próxima atualização (antes de pedir a
-produção) para evitar rejeição.
+## 8. Aviso de dados do teclado (feito na 2.1.3)
+O teclado só envia à IA o texto antes do cursor (até 600 caracteres) depois que a pessoa toca
+em **"Permitir contexto"** no aviso em destaque da aba Teclado, e pode revogar ali mesmo. Isso
+atende à exigência de aviso com consentimento do Google Play. Se o Google pedir, descreva assim
+no formulário de revisão: *"Aviso em destaque na tela de configuração do teclado; o contexto
+só é enviado após o usuário tocar em Permitir contexto."*

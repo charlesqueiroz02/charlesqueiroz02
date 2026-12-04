@@ -200,7 +200,12 @@ export default function App() {
 
         {activeTab === 'keyboard' && (
           <div className="space-y-6">
-            <KeyboardSetupCard hasApiKey={!!data.settings.apiKey} onOpenSettings={() => setIsSettingsOpen(true)} />
+            <KeyboardSetupCard
+              hasApiKey={!!data.settings.apiKey}
+              onOpenSettings={() => setIsSettingsOpen(true)}
+              contextConsent={data.settings.keyboardContext}
+              onSetContextConsent={(accepted) => data.updateSettings({ keyboardContext: accepted })}
+            />
 
             <div className="text-center max-w-md mx-auto space-y-1">
               <h2 className="text-sm font-bold text-zinc-300">Prévia interativa</h2>

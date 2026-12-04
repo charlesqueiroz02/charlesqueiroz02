@@ -63,4 +63,7 @@ preferências de som/vibração e validação de upload.
   app (`src/lib/ai/config.ts`) e pelo teclado Android (`AiConfig.java`, lido de dentro do APK).
   Mude só ali.
 - Uploads de áudio têm limite de 14 MB (o Gemini aceita ~20 MB por requisição em base64).
-- Backups exportados nunca incluem a chave da IA; ao importar, tudo é validado.
+- Backups exportados nunca incluem a chave da IA nem o consentimento do teclado; ao importar,
+  tudo é validado.
+- A fonte (Plus Jakarta Sans, licença OFL) fica em `src/assets/fonts/`: o app não carrega nada
+  de servidores externos além da API do Gemini.

@@ -1,13 +1,16 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Keyboard, Mic, CheckCircle2, Circle, ChevronRight, KeyRound, Smartphone } from 'lucide-react';
+import { Keyboard, Mic, CheckCircle2, Circle, ChevronRight, KeyRound, Smartphone, ShieldCheck } from 'lucide-react';
 import { getKeyboardStatus, isNativeApp, KeyboardStatus } from '../lib/native';
 
 interface Props {
   hasApiKey: boolean;
   onOpenSettings: () => void;
+  /** Pessoa aceitou que o teclado envie o texto antes do cursor como contexto para a IA */
+  contextConsent: boolean;
+  onSetContextConsent: (accepted: boolean) => void;
 }
 
-export const KeyboardSetupCard: React.FC<Props> = ({ hasApiKey, onOpenSettings }) => {
+export const KeyboardSetupCard: React.FC<Props> = ({ hasApiKey, onOpenSettings, contextConsent, onSetContextConsent }) => {
   const [status, setStatus] = useState<KeyboardStatus | null>(getKeyboardStatus());
 
   const refresh = useCallback(() => setStatus(getKeyboardStatus()), []);
@@ -114,6 +117,35 @@ export const KeyboardSetupCard: React.FC<Props> = ({ hasApiKey, onOpenSettings }
             </button>
           );
         })}
+      </div>
+
+      {/* Aviso em destaque exigido pela Play Store antes de o teclado enviar texto do campo */}
+      <div className="p-3 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-2" role="region" aria-label="Privacidade do teclado">
+        <div className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
+          <ShieldCheck className="w-4 h-4 text-purple-400 shrink-0" /> O que o teclado envia à IA
+        </div>
+        <p className="text-[11px] text-zinc-400 leading-relaxed">
+          Só quando você toca no microfone: o áudio gravado vai ao Google Gemini para virar texto. Com a sua
+          permissão, também vão <b className="text-zinc-300">até 600 caracteres já escritos antes do cursor</b>, para a IA
+          continuar a frase sem repetir nada. Nunca em campos de senha nem em modo anônimo. Nada fica guardado em
+          servidor do Dicta.
+        </p>
+        {contextConsent ? (
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] text-emerald-300">Contexto permitido</span>
+            <button onClick={() => onSetContextConsent(false)} className="text-[11px] font-semibold text-zinc-400 underline">
+              Não enviar mais
+            </button>
+          </div>
+        ) : (
+          <div className="flex gap-2">
+            <button onClick={() => onSetContextConsent(true)}
+              className="flex-1 py-2 rounded-xl bg-purple-600 active:bg-purple-700 text-white text-xs font-semibold">
+              Permitir contexto
+            </button>
+            <span className="flex-1 text-[11px] text-zinc-500 self-center">Sem permissão, o teclado envia só o áudio.</span>
+          </div>
+        )}
       </div>
 
       {doneCount === 4 && (
