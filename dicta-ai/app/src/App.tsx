@@ -26,7 +26,7 @@ import { MODES } from './lib/modes';
 import { newId } from './utils/id';
 import { countWords, timeSavedSeconds } from './utils/stats';
 import { AIContext, transcribeAudio, refineText, applyVoiceCommand, applyVoiceCommandAudio } from './lib/gemini';
-import { blobToBase64, isNativeApp, saveOrShareFile, syncNativeConfig } from './lib/native';
+import { blobToBase64, getAppVersion, isNativeApp, saveOrShareFile, syncNativeConfig } from './lib/native';
 
 const SAMPLE_MESSY_SPEECHES = [
   {
@@ -479,6 +479,9 @@ export default function App() {
 
   const formatTime = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
+  // Versão real do app instalado (no navegador não há versão de loja para mostrar)
+  const appVersion = getAppVersion();
+
   const onUpdateSettings = useCallback((v: Partial<ToneSettings>) => setSettings((p) => ({ ...p, ...v })), []);
 
   return (
@@ -748,7 +751,7 @@ export default function App() {
       </main>
 
       <footer className="py-6 border-t border-zinc-900 text-center text-[11px] text-zinc-500">
-        Dicta AI 2.0 • seus dados ficam no seu aparelho
+        Dicta AI{appVersion ? ` ${appVersion}` : ''} • seus dados ficam no seu aparelho
       </footer>
 
       {/* Região fixa: leitores de tela anunciam cada novo aviso */}

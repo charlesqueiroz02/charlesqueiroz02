@@ -49,6 +49,15 @@ export function getKeyboardStatus(): KeyboardStatus | null {
   }
 }
 
+/** Versão do app instalado (ex.: "2.1.1"); vazio fora do APK */
+export function getAppVersion(): string {
+  try {
+    return window.DictaNative?.getVersion() || '';
+  } catch {
+    return '';
+  }
+}
+
 /** Envia configuração para o teclado nativo (SharedPreferences) */
 export function syncNativeConfig(cfg: Record<string, unknown>) {
   try {

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Mic, MicOff, Send, Sparkles, Wand2, Globe2, ListOrdered, Smile, Briefcase, FileText } from 'lucide-react';
 import { VoiceRecordingManager } from '../utils/speech';
 import { soundEffects } from '../utils/audio';
@@ -26,8 +26,11 @@ export const VoiceCommandBar: React.FC<VoiceCommandBarProps> = ({
 }) => {
   const [commandInput, setCommandInput] = useState('');
   const [isRecordingVoiceCommand, setIsRecordingVoiceCommand] = useState(false);
-  const [recordingManager, setRecordingManager] = useState<VoiceRecordingManager | null>(null);
+  const managerRef = useRef<VoiceRecordingManager | null>(null);
   const [micError, setMicError] = useState('');
+
+  // Se a barra sair da tela no meio de uma gravação (ex.: troca para a aba Teclado), o microfone é liberado
+  useEffect(() => () => managerRef.current?.cancel(), []);
 
   const handleStartVoiceCommand = async () => {
     setMicError('');
@@ -36,7 +39,7 @@ export const VoiceCommandBar: React.FC<VoiceCommandBarProps> = ({
     try {
       await manager.start();
       soundEffects.playStartSound();
-      setRecordingManager(manager);
+      managerRef.current = manager;
       setIsRecordingVoiceCommand(true);
     } catch (e: any) {
       setMicError(e.message);
@@ -46,8 +49,9 @@ export const VoiceCommandBar: React.FC<VoiceCommandBarProps> = ({
   const handleStopVoiceCommand = async () => {
     soundEffects.playStopSound();
     setIsRecordingVoiceCommand(false);
-    const blob = recordingManager ? await recordingManager.stop() : null;
-    setRecordingManager(null);
+    const manager = managerRef.current;
+    managerRef.current = null;
+    const blob = manager ? await manager.stop() : null;
     // Se houve prévia ao vivo usamos o texto; senão a IA ouve o comando gravado
     if (commandInput.trim()) handleSubmit(commandInput.trim());
     else if (blob && blob.size > 1500) {
