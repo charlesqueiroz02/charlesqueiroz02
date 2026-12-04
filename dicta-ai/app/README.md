@@ -32,7 +32,7 @@ gerada em https://aistudio.google.com/apikey). Não é preciso `.env`.
 
 ```
 src/
-  App.tsx                 estado principal, gravação e chamadas à IA
+  App.tsx                 junta as peças: abas, modais, botão voltar do Android
   main.tsx                entrada (com ErrorBoundary)
   types/index.ts          tipos e lista única de estilos (DICTATION_MODES)
   hooks/                  useLocalData, useRecorder, useDictation, useErrorBanner, useToast
@@ -49,7 +49,7 @@ src/
     fillers.ts            destaque dos vícios removidos
     pdfExport.ts          exportação em PDF (jsPDF carregado sob demanda)
     stats.ts, id.ts, clipboard.ts
-  components/             telas e modais
+  components/             telas, modais e partes da tela principal
 ```
 
 Os testes ficam ao lado do código (`*.test.ts`) e cobrem a lógica pura: parse da resposta da

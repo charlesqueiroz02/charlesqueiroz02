@@ -36,6 +36,31 @@ instala tudo; sem ele, use o *command-line tools* e
 
 ## Testes
     cd app && npm run lint && npm test && npm run build
+    cd android && ./gradlew test lintRelease      # requer ANDROID_HOME
+
+## Versão 2.1.1 — revisão de código
+Segurança e privacidade do teclado
+- Campos de senha: ditado desativado e nada do campo é lido ou enviado à IA.
+- Apps em modo anônimo: o ditado funciona, mas o texto já digitado não vai como contexto.
+- O texto da IA só entra no mesmo campo em que o ditado começou; se você trocou de conversa ou
+  de app, ele é copiado e o teclado avisa.
+- A gravação do teclado é apagada logo após o uso.
+
+Correções no app
+- Resposta da IA validada na entrada: formato inesperado não quebra mais a tela.
+- O histórico acompanha comandos de voz, troca de estilo e edições manuais.
+- Speak-to-Edit libera o microfone ao trocar de aba; erro ao ler a gravação agora aparece.
+- Botão "Ouvir" também para a leitura; rodapé mostra a versão real.
+- A transcrição não pede mais um resumo que nenhuma tela usava (menos custo de IA).
+
+Estrutura (sem mudar comportamento)
+- `App.tsx` dividido em hooks (`useLocalData`, `useRecorder`, `useDictation`…) e componentes;
+  `gemini.ts` dividido em `lib/ai/` (cliente, modelos, prompts, resposta).
+- Android: ponte JS (`NativeBridge`), gravação (`ImeRecorder`), feedback (`ImeFeedback`) e
+  edição do texto (`ImeEditor`) em classes próprias.
+- Instruções da IA num arquivo único, `shared/ai-config.json`, para app e teclado (a Ata do
+  teclado passa a pedir responsáveis e prazos, como no app).
+- Testes: 54 no app web (Vitest) e 8 no Android (JUnit: campos de senha e ai-config).
 
 ## Versão 2.1.0 — preparação para a Play Store
 - Build com Gradle gerando **AAB** (formato exigido pela loja) e APK; `build-apk.sh`

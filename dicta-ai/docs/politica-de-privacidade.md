@@ -1,6 +1,6 @@
 # Política de Privacidade — Dicta AI
 
-**Última atualização:** 18 de novembro de 2026
+**Última atualização:** 4 de dezembro de 2026
 
 Esta política explica como o aplicativo **Dicta AI** (pacote `dictaai.app.com`), incluindo o
 **teclado Dicta**, trata os seus dados. Ela segue a Lei Geral de Proteção de Dados
@@ -22,13 +22,16 @@ Esta política explica como o aplicativo **Dicta AI** (pacote `dictaai.app.com`)
 |---|---|---|---|
 | Áudio do microfone | Só enquanto você grava (botão de ditar ou microfone do teclado) | Transcrever e refinar o que você disse | Google Gemini, para processamento |
 | Texto ditado e textos que você pede para editar | Quando você dita, troca o estilo ou dá um comando de edição | Gerar o texto refinado | Google Gemini, para processamento |
-| Texto já digitado antes do cursor (até 600 caracteres) | **Só no teclado Dicta**, quando você toca no microfone | Dar contexto para a IA não repetir nem contradizer o que já está escrito | Google Gemini, para processamento |
+| Texto já digitado antes do cursor (até 600 caracteres) | **Só no teclado Dicta**, quando você toca no microfone — **nunca** em campos de senha nem quando o app está em modo anônimo | Dar contexto para a IA não repetir nem contradizer o que já está escrito | Google Gemini, para processamento |
 | Arquivos de áudio que você importa | Quando você escolhe um arquivo | Transcrever o arquivo | Google Gemini, para processamento |
 | Chave da API do Gemini | Quando você a cadastra | Autorizar as chamadas à IA | Fica no aparelho; é enviada apenas ao Google em cada chamada |
 | Histórico, dicionário pessoal e preferências | Durante o uso | Mostrar seus ditados anteriores e personalizar o app | Ficam só no aparelho |
 
 O teclado Dicta **não lê nem envia** o que você digita normalmente. Ele só acessa o texto
-antes do cursor no momento em que você toca no microfone para ditar.
+antes do cursor no momento em que você toca no microfone para ditar. Em **campos de senha** o
+ditado fica desativado, e em apps no **modo anônimo** (como a aba anônima do navegador) o texto
+que já está no campo não é enviado. Se você trocar de conversa ou de app enquanto a IA responde,
+o texto não é inserido no lugar errado: ele é copiado para você colar onde quiser.
 
 ## 3. Google Gemini
 O processamento de voz e texto é feito pela API Google Gemini, operada pelo Google LLC,
@@ -42,6 +45,7 @@ uma preocupação, use uma chave com faturamento ativo ou não dite informaçõe
 - Os dados locais ficam na área privada do app no seu celular.
 - O app **desativa o backup na nuvem e a transferência para outro aparelho**, para que a sua
   chave e o seu histórico não saiam do celular.
+- A gravação de voz do teclado é apagada do aparelho logo depois de enviada à IA.
 - Toda comunicação com o Google é feita por conexão criptografada (HTTPS).
 - Backups que você exportar manualmente (arquivo JSON) **não incluem** a chave da API e
   ficam sob a sua guarda.
