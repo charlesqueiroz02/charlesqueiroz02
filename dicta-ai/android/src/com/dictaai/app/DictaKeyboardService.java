@@ -9,20 +9,14 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.inputmethodservice.InputMethodService;
-import android.media.AudioManager;
-import android.media.MediaRecorder;
-import android.media.ToneGenerator;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.Vibrator;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
-import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
@@ -31,8 +25,6 @@ import android.widget.TextView;
 
 import org.json.JSONObject;
 
-import java.io.File;
-import java.io.FileInputStream;
 import java.util.Locale;
 
 /**
@@ -51,12 +43,12 @@ public class DictaKeyboardService extends InputMethodService {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private LinearLayout chipRow;
     private TextView status, micBtn, undoBtn;
-    private MediaRecorder recorder;
-    private File audioFile;
+    private ImeRecorder rec;
+    private ImeFeedback feedback;
     private boolean recording = false, processing = false;
     private long recStart;
     private String mode = "auto";
-    private String lastInserted = null;
+    private ImeEditor editor;
     private String currentPackage = "";
     /** Campo de senha em foco: ditado desativado. Modo anônimo: sem enviar contexto à IA. */
     private boolean passwordField = false, incognitoField = false;
@@ -64,9 +56,14 @@ public class DictaKeyboardService extends InputMethodService {
     private int inputSession = 0;
     private String activeFieldKey = "";
     private String recordingFieldKey = "";
-    private ToneGenerator tone;
     /** Configuração sincronizada pelo app; relida ao abrir o teclado (evita parse de JSON a cada toque) */
     private JSONObject cfg = new JSONObject();
+
+    /** Relê as preferências sincronizadas pelo app (chave, estilo, sons, vibração) */
+    private void reloadConfig() {
+        cfg = Gemini.config(this);
+        feedback.setConfig(cfg);
+    }
 
     private int dp(float v) {
         return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics());
@@ -83,8 +80,10 @@ public class DictaKeyboardService extends InputMethodService {
     public void onCreate() {
         super.onCreate();
         mode = getSharedPreferences("dicta", MODE_PRIVATE).getString("imeMode", "auto");
-        cfg = Gemini.config(this);
-        try { tone = new ToneGenerator(AudioManager.STREAM_NOTIFICATION, 35); } catch (Exception ignored) {}
+        rec = new ImeRecorder(this);
+        editor = new ImeEditor(this);
+        feedback = new ImeFeedback(this);
+        reloadConfig();
     }
 
     @Override
@@ -152,13 +151,13 @@ public class DictaKeyboardService extends InputMethodService {
         bottom.addView(globe, keyLp(1f));
         bottom.addView(charKey(","), keyLp(0.8f));
         TextView space = key("espaço", 14);
-        space.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { commit(" ", false); } });
+        space.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { editor.type(" "); refreshMic(); } });
         bottom.addView(space, keyLp(3.4f));
         bottom.addView(charKey("."), keyLp(0.8f));
         bottom.addView(charKey("?"), keyLp(0.8f));
         TextView enter = key("↵", 20);
         enter.setBackground(round(C_ACCENT, 12));
-        enter.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { enter(); } });
+        enter.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { editor.enter(); refreshMic(); } });
         bottom.addView(enter, keyLp(1.2f));
         root.addView(bottom);
 
@@ -181,7 +180,7 @@ public class DictaKeyboardService extends InputMethodService {
         t.setBackground(round(C_KEY, 12));
         t.setOnTouchListener(new View.OnTouchListener() {
             public boolean onTouch(View v, MotionEvent e) {
-                if (e.getAction() == MotionEvent.ACTION_DOWN) { v.setAlpha(0.6f); haptic(8); }
+                if (e.getAction() == MotionEvent.ACTION_DOWN) { v.setAlpha(0.6f); feedback.haptic(8); }
                 else if (e.getAction() == MotionEvent.ACTION_UP || e.getAction() == MotionEvent.ACTION_CANCEL) v.setAlpha(1f);
                 return false;
             }
@@ -191,7 +190,7 @@ public class DictaKeyboardService extends InputMethodService {
 
     private TextView charKey(final String ch) {
         TextView t = key(ch, 20);
-        t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { commit(ch, false); } });
+        t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { editor.type(ch); refreshMic(); } });
         return t;
     }
 
@@ -245,8 +244,8 @@ public class DictaKeyboardService extends InputMethodService {
         incognitoField = info != null && FieldSafety.isIncognito(info.imeOptions);
         if (!restarting) inputSession++;
         activeFieldKey = FieldSafety.fieldKey(currentPackage, info != null ? info.fieldId : 0, inputSession);
-        cfg = Gemini.config(this);
-        if (!restarting) lastInserted = null;
+        reloadConfig();
+        if (!restarting) editor.forgetUndo();
         refreshMic();
         if (!recording && !processing) setIdleStatus();
     }
@@ -309,7 +308,7 @@ public class DictaKeyboardService extends InputMethodService {
         micBtn.setTextSize(recording ? 26 : 30);
         micBtn.setScaleX(1f);
         micBtn.setScaleY(1f);
-        if (undoBtn != null) undoBtn.setAlpha(lastInserted != null ? 1f : 0.35f);
+        if (undoBtn != null) undoBtn.setAlpha(editor.canUndo() ? 1f : 0.35f);
     }
 
     // ---------- Gravação ----------
@@ -317,7 +316,7 @@ public class DictaKeyboardService extends InputMethodService {
         if (processing) return;
         if (recording) { stopAndProcess(); return; }
         if (passwordField) { setIdleStatus(); return; }
-        cfg = Gemini.config(this);
+        reloadConfig();
         if (cfg.optString("apiKey", "").length() == 0) { openApp(); return; }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) { openApp(); return; }
         startRecording();
@@ -325,41 +324,27 @@ public class DictaKeyboardService extends InputMethodService {
 
     private void startRecording() {
         try {
-            audioFile = new File(getCacheDir(), "ime_rec.aac");
-            recorder = new MediaRecorder();
-            recorder.setAudioSource(MediaRecorder.AudioSource.VOICE_RECOGNITION);
-            recorder.setOutputFormat(MediaRecorder.OutputFormat.AAC_ADTS);
-            recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
-            recorder.setAudioChannels(1);
-            recorder.setAudioSamplingRate(16000);
-            recorder.setAudioEncodingBitRate(32000);
-            recorder.setOutputFile(audioFile.getAbsolutePath());
-            recorder.prepare();
-            recorder.start();
+            rec.start();
             recording = true;
             recStart = System.currentTimeMillis();
             recordingFieldKey = activeFieldKey;
-            beep(true);
-            haptic(25);
+            feedback.beep(true);
+            feedback.haptic(25);
             refreshMic();
             ui.post(levelLoop);
         } catch (Exception e) {
-            releaseRecorder();
             setStatus("Microfone ocupado ou indisponível", C_REC, false);
         }
     }
 
     private final Runnable levelLoop = new Runnable() {
         public void run() {
-            if (!recording || recorder == null) return;
+            if (!recording) return;
             long secs = (System.currentTimeMillis() - recStart) / 1000;
             setStatus(String.format(Locale.ROOT, "Ouvindo… %d:%02d  • toque ■ para finalizar", secs / 60, secs % 60), 0xFFF9A8D4, false);
-            try {
-                float amp = Math.min(1f, recorder.getMaxAmplitude() / 12000f);
-                float s = 1f + amp * 0.18f;
-                micBtn.setScaleX(s);
-                micBtn.setScaleY(s);
-            } catch (Exception ignored) {}
+            float s = 1f + rec.level() * 0.18f;
+            micBtn.setScaleX(s);
+            micBtn.setScaleY(s);
             if (secs >= 300) { stopAndProcess(); return; }
             ui.postDelayed(this, 90);
         }
@@ -367,14 +352,8 @@ public class DictaKeyboardService extends InputMethodService {
 
     private void cancelRecording() {
         recording = false;
-        releaseRecorder();
-        deleteAudio();
+        rec.cancel();
         refreshMic();
-    }
-
-    /** A gravação não fica guardada no aparelho depois de usada. */
-    private void deleteAudio() {
-        if (audioFile != null && audioFile.exists() && !audioFile.delete()) audioFile.deleteOnExit();
     }
 
     private void copyToClipboard(String text) {
@@ -382,22 +361,14 @@ public class DictaKeyboardService extends InputMethodService {
         if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Dicta", text));
     }
 
-    private void releaseRecorder() {
-        if (recorder != null) {
-            try { recorder.stop(); } catch (Exception ignored) {}
-            try { recorder.release(); } catch (Exception ignored) {}
-            recorder = null;
-        }
-    }
-
     private void stopAndProcess() {
         long dur = System.currentTimeMillis() - recStart;
         recording = false;
-        releaseRecorder();
-        beep(false);
-        haptic(20);
-        if (dur < 800 || audioFile == null || audioFile.length() < 1000) {
-            deleteAudio();
+        boolean enough = rec.stop();
+        feedback.beep(false);
+        feedback.haptic(20);
+        if (dur < 800 || !enough) {
+            rec.cancel();
             refreshMic();
             setStatus("Muito curto — segure o assunto por mais tempo", C_REC, false);
             return;
@@ -409,16 +380,11 @@ public class DictaKeyboardService extends InputMethodService {
         final String m = resolveMode();
         final String fieldAtStart = recordingFieldKey;
         // Em modo anônimo nada do que já está no campo vai para a IA
-        final String before = incognitoField ? "" : textBefore(600);
+        final String before = incognitoField ? "" : editor.textBefore(600);
         new Thread(new Runnable() {
             public void run() {
                 try {
-                    byte[] data;
-                    try {
-                        data = readFile(audioFile);
-                    } finally {
-                        deleteAudio();
-                    }
+                    byte[] data = rec.readAndDelete();
                     final String text = Gemini.transcribe(DictaKeyboardService.this, data, "audio/aac", m, before);
                     ui.post(new Runnable() {
                         public void run() {
@@ -430,8 +396,8 @@ public class DictaKeyboardService extends InputMethodService {
                                 copyToClipboard(text);
                                 setStatus("O campo mudou — texto copiado, toque e segure para colar", C_MUTED, false);
                             } else {
-                                commit(text, true);
-                                haptic(15);
+                                editor.insertDictation(text);
+                                feedback.haptic(15);
                                 setStatus("✓ Inserido • " + modeLabel(m).replace("✨ ", "") + " — ↶ para desfazer", 0xFF6EE7B7, false);
                             }
                             refreshMic();
@@ -458,67 +424,12 @@ public class DictaKeyboardService extends InputMethodService {
         }).start();
     }
 
-    private static byte[] readFile(File f) throws java.io.IOException {
-        byte[] b = new byte[(int) f.length()];
-        FileInputStream in = new FileInputStream(f);
-        int off = 0, n;
-        while (off < b.length && (n = in.read(b, off, b.length - off)) > 0) off += n;
-        in.close();
-        return b;
-    }
-
-    // ---------- Edição ----------
-    private String textBefore(int n) {
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null) return "";
-        CharSequence cs = ic.getTextBeforeCursor(n, 0);
-        return cs == null ? "" : cs.toString();
-    }
-
-    private void commit(String text, boolean smartSpace) {
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null) return;
-        String out = text;
-        if (smartSpace) {
-            String b = textBefore(1);
-            if (b.length() > 0 && !Character.isWhitespace(b.charAt(0))) out = " " + out;
-            lastInserted = out;
-        }
-        ic.commitText(out, 1);
-        if (!smartSpace) lastInserted = null;
-        refreshMic();
-    }
-
-    private void undo() {
-        if (lastInserted == null) return;
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null) return;
-        String b = textBefore(lastInserted.length());
-        if (b.equals(lastInserted)) {
-            ic.deleteSurroundingText(lastInserted.length(), 0);
-            setStatus("Texto desfeito", C_MUTED, false);
-        }
-        lastInserted = null;
-        refreshMic();
-    }
-
-    private void deleteOne() {
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null) return;
-        CharSequence sel = ic.getSelectedText(0);
-        if (sel != null && sel.length() > 0) ic.commitText("", 1);
-        else {
-            ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL));
-            ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DEL));
-        }
-        lastInserted = null;
-    }
-
+    // ---------- Edição (ImeEditor) ----------
     private void setupRepeatDelete(final TextView del) {
         final Runnable[] repeat = new Runnable[1];
         repeat[0] = new Runnable() {
             public void run() {
-                deleteOne();
+                editor.deleteOne();
                 ui.postDelayed(repeat[0], 55);
             }
         };
@@ -527,8 +438,8 @@ public class DictaKeyboardService extends InputMethodService {
                 switch (e.getAction()) {
                     case MotionEvent.ACTION_DOWN:
                         v.setAlpha(0.6f);
-                        haptic(8);
-                        deleteOne();
+                        feedback.haptic(8);
+                        editor.deleteOne();
                         ui.postDelayed(repeat[0], 420);
                         return true;
                     case MotionEvent.ACTION_UP:
@@ -543,20 +454,8 @@ public class DictaKeyboardService extends InputMethodService {
         });
     }
 
-    private void enter() {
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null) return;
-        EditorInfo ei = getCurrentInputEditorInfo();
-        int action = ei != null ? (ei.imeOptions & EditorInfo.IME_MASK_ACTION) : EditorInfo.IME_ACTION_NONE;
-        boolean noEnterAction = ei != null && (ei.imeOptions & EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0;
-        boolean multiLine = ei != null && (ei.inputType & EditorInfo.TYPE_TEXT_FLAG_MULTI_LINE) != 0;
-        if (!noEnterAction && !multiLine && action != EditorInfo.IME_ACTION_NONE && action != EditorInfo.IME_ACTION_UNSPECIFIED) {
-            ic.performEditorAction(action);
-        } else {
-            ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER));
-            ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER));
-        }
-        lastInserted = null;
+    private void undo() {
+        if (editor.undo()) setStatus("Texto desfeito", C_MUTED, false);
         refreshMic();
     }
 
@@ -570,35 +469,12 @@ public class DictaKeyboardService extends InputMethodService {
         if (!ok) imm.showInputMethodPicker();
     }
 
-    // ---------- Feedback ----------
-    private boolean soundsOn() {
-        return cfg.optBoolean("sounds", true);
-    }
-
-    /** Versões antigas só tinham "sounds" (som + vibração juntos): usa como padrão */
-    private boolean hapticsOn() {
-        return cfg.optBoolean("haptics", soundsOn());
-    }
-
-    private void beep(boolean start) {
-        if (tone == null || !soundsOn()) return;
-        try { tone.startTone(start ? ToneGenerator.TONE_PROP_BEEP : ToneGenerator.TONE_PROP_ACK, 90); } catch (Exception ignored) {}
-    }
-
-    private void haptic(int ms) {
-        if (!hapticsOn()) return;
-        try {
-            Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
-            if (v != null) v.vibrate(ms);
-        } catch (Exception ignored) {}
-    }
-
     @Override
     public void onDestroy() {
         ui.removeCallbacks(levelLoop);
         recording = false;
-        releaseRecorder();
-        if (tone != null) tone.release();
+        rec.cancel();
+        feedback.release();
         super.onDestroy();
     }
 }

@@ -3,26 +3,17 @@ package com.dictaai.app;
 import android.Manifest;
 import android.app.Activity;
 import android.content.ClipData;
-import android.content.ClipboardManager;
-import android.content.ComponentName;
-import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.AssetManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Vibrator;
-import android.provider.Settings;
-import android.speech.tts.TextToSpeech;
-import android.util.Base64;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
-import android.view.inputmethod.InputMethodManager;
-import android.webkit.JavascriptInterface;
 import android.webkit.MimeTypeMap;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
@@ -34,10 +25,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
-import org.json.JSONObject;
 
-import java.io.File;
-import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Locale;
@@ -46,16 +34,13 @@ public class MainActivity extends Activity {
 
     static final String HOST = "appassets.androidplatform.net";
     static final String START_URL = "https://" + HOST + "/index.html";
-    /** android:authorities do ShareProvider no AndroidManifest.xml = "<id do app>.share" */
-    private String shareAuthority() { return getPackageName() + ".share"; }
-    private static final int REQ_MIC = 11;
+    static final int REQ_MIC = 11;
     private static final int REQ_FILE = 12;
 
     private WebView web;
     private PermissionRequest pendingWebPermission;
     private ValueCallback<Uri[]> fileCallback;
-    private TextToSpeech tts;
-    private boolean ttsReady = false;
+    private NativeBridge bridge;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -84,7 +69,8 @@ public class MainActivity extends Activity {
         s.setTextZoom(100);
         s.setUserAgentString(s.getUserAgentString() + " DictaAndroid");
 
-        web.addJavascriptInterface(new Bridge(), "DictaNative");
+        bridge = new NativeBridge(this);
+        web.addJavascriptInterface(bridge, "DictaNative");
         web.setWebViewClient(new LocalClient());
         web.setWebChromeClient(new Chrome());
 
@@ -235,7 +221,7 @@ public class MainActivity extends Activity {
         notifyResume();
     }
 
-    private void notifyResume() {
+    void notifyResume() {
         if (web != null) web.evaluateJavascript("window.__dictaOnResume && window.__dictaOnResume()", null);
     }
 
@@ -289,7 +275,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        if (tts != null) tts.shutdown();
+        if (bridge != null) bridge.shutdown();
         super.onDestroy();
     }
 
@@ -301,185 +287,4 @@ public class MainActivity extends Activity {
         }
     }
 
-    static boolean imeEnabled(Context c) {
-        String list = Settings.Secure.getString(c.getContentResolver(), Settings.Secure.ENABLED_INPUT_METHODS);
-        String me = new ComponentName(c, DictaKeyboardService.class).flattenToShortString();
-        String meLong = new ComponentName(c, DictaKeyboardService.class).flattenToString();
-        return list != null && (list.contains(me) || list.contains(meLong));
-    }
-
-    static boolean imeSelected(Context c) {
-        String cur = Settings.Secure.getString(c.getContentResolver(), Settings.Secure.DEFAULT_INPUT_METHOD);
-        if (cur == null) return false;
-        ComponentName cn = ComponentName.unflattenFromString(cur);
-        return cn != null && cn.getPackageName().equals(c.getPackageName());
-    }
-
-    // ---------- Ponte JavaScript ----------
-    private class Bridge {
-        @JavascriptInterface
-        public void copy(String text) {
-            ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-            cm.setPrimaryClip(ClipData.newPlainText("Dicta", text));
-        }
-
-        @JavascriptInterface
-        public void share(final String text) {
-            runOnUiThread(new Runnable() {
-                public void run() {
-                    Intent i = new Intent(Intent.ACTION_SEND);
-                    i.setType("text/plain");
-                    i.putExtra(Intent.EXTRA_TEXT, text);
-                    startActivity(Intent.createChooser(i, "Compartilhar texto"));
-                }
-            });
-        }
-
-        @JavascriptInterface
-        public void shareFile(String base64, String filename, final String mime) {
-            try {
-                String safe = filename.replaceAll("[^A-Za-z0-9._-]", "_");
-                File dir = new File(getCacheDir(), "share");
-                dir.mkdirs();
-                File f = new File(dir, safe);
-                FileOutputStream fo = new FileOutputStream(f);
-                fo.write(Base64.decode(base64, Base64.DEFAULT));
-                fo.close();
-                final Uri uri = Uri.parse("content://" + shareAuthority() + "/" + safe);
-                runOnUiThread(new Runnable() {
-                    public void run() {
-                        Intent i = new Intent(Intent.ACTION_SEND);
-                        i.setType(mime);
-                        i.putExtra(Intent.EXTRA_STREAM, uri);
-                        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        Intent ch = Intent.createChooser(i, "Salvar ou enviar arquivo");
-                        ch.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        startActivity(ch);
-                    }
-                });
-            } catch (Exception e) {
-                toast("Falha ao gerar arquivo");
-            }
-        }
-
-        @JavascriptInterface
-        public void setConfig(String json) {
-            try {
-                new JSONObject(json);
-                getSharedPreferences("dicta", MODE_PRIVATE).edit().putString("config", json).apply();
-            } catch (Exception ignored) {}
-        }
-
-        @JavascriptInterface
-        public void speak(final String text, final String lang) {
-            runOnUiThread(new Runnable() {
-                public void run() {
-                    if (tts == null) {
-                        tts = new TextToSpeech(MainActivity.this, new TextToSpeech.OnInitListener() {
-                            public void onInit(int status) {
-                                ttsReady = status == TextToSpeech.SUCCESS;
-                                if (ttsReady) doSpeak(text, lang);
-                            }
-                        });
-                    } else if (ttsReady) {
-                        doSpeak(text, lang);
-                    }
-                }
-            });
-        }
-
-        @JavascriptInterface
-        public void stopSpeaking() {
-            if (tts != null) tts.stop();
-        }
-
-        @JavascriptInterface
-        public void vibrate(int ms) {
-            try {
-                Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
-                if (v != null) v.vibrate(Math.max(5, Math.min(ms, 200)));
-            } catch (Exception ignored) {}
-        }
-
-        @JavascriptInterface
-        public void openKeyboardSettings() {
-            runOnUiThread(new Runnable() {
-                public void run() {
-                    try {
-                        startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS));
-                        toast("Ative \"Dicta AI – Teclado de Voz\" e volte ao app");
-                    } catch (Exception e) {
-                        toast("Abra Configurações › Teclados");
-                    }
-                }
-            });
-        }
-
-        @JavascriptInterface
-        public void showKeyboardPicker() {
-            runOnUiThread(new Runnable() {
-                public void run() {
-                    InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
-                    imm.showInputMethodPicker();
-                }
-            });
-        }
-
-        @JavascriptInterface
-        public String getKeyboardStatus() {
-            try {
-                return new JSONObject()
-                        .put("enabled", imeEnabled(MainActivity.this))
-                        .put("selected", imeSelected(MainActivity.this))
-                        .put("mic", hasMic()).toString();
-            } catch (Exception e) {
-                return "{}";
-            }
-        }
-
-        @JavascriptInterface
-        public void requestMicPermission() {
-            runOnUiThread(new Runnable() {
-                public void run() {
-                    if (hasMic()) { notifyResume(); return; }
-                    requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC);
-                }
-            });
-        }
-
-        @JavascriptInterface
-        public void openUrl(final String url) {
-            runOnUiThread(new Runnable() { public void run() { openExternal(url); } });
-        }
-
-        @JavascriptInterface
-        public void openAppSettings() {
-            runOnUiThread(new Runnable() {
-                public void run() {
-                    Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()));
-                    startActivity(i);
-                }
-            });
-        }
-
-        @JavascriptInterface
-        public String getVersion() {
-            try {
-                return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-            } catch (Exception e) {
-                return "";
-            }
-        }
-    }
-
-    private void doSpeak(String text, String lang) {
-        try { tts.setLanguage(Locale.forLanguageTag(lang)); } catch (Exception ignored) {}
-        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "dicta");
-    }
-
-    private void toast(final String m) {
-        runOnUiThread(new Runnable() {
-            public void run() { Toast.makeText(MainActivity.this, m, Toast.LENGTH_LONG).show(); }
-        });
-    }
 }
