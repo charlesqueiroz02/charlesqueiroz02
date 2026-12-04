@@ -3,10 +3,8 @@ import {
   MicOff,
   X,
   Play,
-  Lock,
   Smartphone,
   Globe,
-  CheckCircle2,
   AlertTriangle,
   RotateCcw,
 } from 'lucide-react';

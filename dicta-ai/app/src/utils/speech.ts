@@ -66,10 +66,6 @@ export class VoiceRecordingManager {
     }
   }
 
-  get hasLivePreview() {
-    return !!this.recognition;
-  }
-
   setLanguage(lang: string) {
     if (this.recognition) this.recognition.lang = lang === 'auto' ? navigator.language || 'pt-BR' : lang;
   }

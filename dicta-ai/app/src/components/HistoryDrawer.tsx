@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { History, Search, Pin, Trash2, Copy, Check, X, FileDown, Sparkles } from 'lucide-react';
+import { History, Search, Pin, Trash2, Copy, Check, X, FileDown } from 'lucide-react';
 import { useDialog } from '../lib/useDialog';
 import { DictationNote, DictationMode } from '../types';
 import { soundEffects } from '../utils/audio';

@@ -13,7 +13,6 @@ interface DiffViewerProps {
   fillerWordsRemoved: string[];
   detectedLanguage?: string;
   mode?: string;
-  onCopy?: () => void;
   onEditText?: (t: string) => void;
 }
 
