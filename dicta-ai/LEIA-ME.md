@@ -38,6 +38,14 @@ instala tudo; sem ele, use o *command-line tools* e
     cd app && npm run lint && npm test && npm run build
     cd android && ./gradlew test lintRelease      # requer ANDROID_HOME
 
+## Versão 2.1.2 — correções da segunda revisão
+- Trocar de estilo ou dar um comando e abrir outra nota antes da resposta não sobrescreve mais
+  a nota aberta: o resultado vai só para o histórico da nota original.
+- Se a troca de estilo falhar, o chip volta para o estilo em que o texto está.
+- Edição manual pendente é salva antes de abrir outra nota ou começar um ditado novo.
+- "Texto copiado ✓" só aparece quando a cópia deu certo.
+- A versão do app é lida uma vez só (antes era consultada a cada quadro da gravação).
+
 ## Versão 2.1.1 — revisão de código
 Segurança e privacidade do teclado
 - Campos de senha: ditado desativado e nada do campo é lido ou enviado à IA.

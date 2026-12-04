@@ -1,4 +1,4 @@
-import { Dispatch, MutableRefObject, SetStateAction, useRef, useState } from 'react';
+import { Dispatch, MutableRefObject, SetStateAction, useEffect, useRef, useState } from 'react';
 import { DictationMode, DictationNote, DictionaryItem, ToneSettings } from '../types';
 import { AIContext, TranscribeResult, applyVoiceCommand, applyVoiceCommandAudio, refineText, transcribeAudio } from '../lib/gemini';
 import { GeminiError } from '../lib/ai/client';
@@ -38,6 +38,8 @@ export function useDictation(params: DictationParams) {
   const [isProcessingAI, setIsProcessingAI] = useState(false);
   /** Entrada do histórico que o texto na tela representa (edições a atualizam) */
   const [currentNoteId, setCurrentNoteId] = useState<string | null>(null);
+  /** Muda sempre que outra nota passa a ocupar a tela (ditado novo ou nota aberta do histórico) */
+  const viewRef = useRef(0);
 
   const aiCtx = (mode: DictationMode = selectedMode): AIContext => ({
     apiKey: settings.apiKey,
@@ -125,7 +127,7 @@ export function useDictation(params: DictationParams) {
     setDetectedLanguage(r.lang);
     errors.setCanRetry(false);
     soundEffects.playSuccessSound();
-    if (settings.autoCopy) copyToClipboard(r.refined).then(() => showToast('Texto copiado ✓'));
+    if (settings.autoCopy) copyToClipboard(r.refined).then((ok) => ok && showToast('Texto copiado ✓'));
 
     const note: DictationNote = {
       id: newId(),
@@ -138,36 +140,64 @@ export function useDictation(params: DictationParams) {
       durationSeconds: durationRef.current,
       wordCount: countWords(r.refined),
     };
+    flushManualEdit();
+    viewRef.current++;
     setCurrentNoteId(note.id);
     setNotesHistory((prev) => [note, ...prev]);
   };
 
-  /** O histórico acompanha as edições do texto atual */
-  const updateCurrentNote = (patch: { refinedText: string; mode?: DictationMode }) => {
-    if (!currentNoteId) return;
+  /** O histórico acompanha as edições do texto */
+  const updateNote = (id: string | null, patch: { refinedText: string; mode?: DictationMode }) => {
+    if (!id) return;
     setNotesHistory((prev) =>
-      prev.map((n) => (n.id === currentNoteId ? { ...n, ...patch, wordCount: countWords(patch.refinedText) } : n))
+      prev.map((n) => (n.id === id ? { ...n, ...patch, wordCount: countWords(patch.refinedText) } : n))
     );
   };
 
-  /** Edição feita pela IA (comando ou troca de estilo) */
-  const applyEdit = (refined: string, mode?: DictationMode) => {
-    setRefinedText(refined);
-    updateCurrentNote(mode ? { refinedText: refined, mode } : { refinedText: refined });
-    soundEffects.playSuccessSound();
+  /**
+   * Edição feita pela IA (comando ou troca de estilo). Guarda a nota e a "vista" de quando o
+   * pedido saiu: se a pessoa abriu outra nota enquanto a IA respondia, o resultado vai só para
+   * o histórico da nota original e não sobrescreve o que está na tela.
+   * Devolve false quando a resposta chegou para uma nota que já não está na tela.
+   */
+  const startEdit = () => {
+    const noteId = currentNoteId;
+    const view = viewRef.current;
+    return (refined: string, mode?: DictationMode): boolean => {
+      updateNote(noteId, mode ? { refinedText: refined, mode } : { refinedText: refined });
+      if (viewRef.current !== view) {
+        showToast(noteId ? 'A nota anterior foi atualizada no histórico' : 'Resposta descartada: o texto na tela mudou');
+        return false;
+      }
+      setRefinedText(refined);
+      soundEffects.playSuccessSound();
+      return true;
+    };
   };
 
   /** Edição manual: o histórico é salvo quando a pessoa para de digitar, não a cada tecla */
-  const editSaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const pendingEdit = useRef<{ timer: ReturnType<typeof setTimeout>; save: () => void } | null>(null);
+  const flushManualEdit = () => {
+    const p = pendingEdit.current;
+    if (!p) return;
+    clearTimeout(p.timer);
+    pendingEdit.current = null;
+    p.save();
+  };
   const manualEdit = (text: string) => {
     setRefinedText(text);
-    clearTimeout(editSaveTimer.current);
-    editSaveTimer.current = setTimeout(() => updateCurrentNote({ refinedText: text }), 600);
+    if (pendingEdit.current) clearTimeout(pendingEdit.current.timer);
+    const noteId = currentNoteId;
+    const save = () => updateNote(noteId, { refinedText: text });
+    pendingEdit.current = { save, timer: setTimeout(() => { pendingEdit.current = null; save(); }, 600) };
   };
+  // Ao sair da tela, não deixa salvamento pendente rodando depois
+  useEffect(() => () => { if (pendingEdit.current) clearTimeout(pendingEdit.current.timer); }, []);
 
   // ---------- Ações de IA sobre o texto atual ----------
   const applyTextCommand = async (command: string) => {
     if (!refinedText.trim()) return;
+    const applyEdit = startEdit();
     await runAi(async () => {
       const updated = await applyVoiceCommand(refinedText, command, aiCtx());
       if (!updated.trim()) {
@@ -179,27 +209,34 @@ export function useDictation(params: DictationParams) {
 
   const applyAudioCommand = async (blob: Blob) => {
     if (!refinedText.trim()) return;
+    const applyEdit = startEdit();
     await runAi(async () => {
       const { blob: audio, mime } = await toGeminiAudio(blob);
       const res = await applyVoiceCommandAudio(refinedText, await blobToBase64(audio), mime, aiCtx());
       if (!res.updatedText.trim()) {
         throw new GeminiError('Não entendi o comando falado. Seu texto foi mantido — tente de novo ou digite o comando.', true);
       }
-      applyEdit(res.updatedText);
-      if (res.command) showToast(`✓ ${res.command}`);
+      if (applyEdit(res.updatedText) && res.command) showToast(`✓ ${res.command}`);
     }, { retryable: false });
   };
 
   const switchMode = async (newMode: DictationMode) => {
     // Evita duas reescritas ao mesmo tempo (a resposta mais lenta sobrescreveria a outra)
     if (busyRef.current) return;
+    const previousMode = selectedMode;
     setSelectedMode(newMode);
     const source = rawCapturedText || refinedText;
     if (!source || isRecording) return;
-    await runAi(async () => {
+    const view = viewRef.current;
+    const applyEdit = startEdit();
+    const done = await runAi(async () => {
       const data = await refineText(source, aiCtx(newMode));
       if (data.refinedText.trim()) applyEdit(data.refinedText, newMode);
+      return true;
     }, { retryable: false });
+    // Se a IA falhou, o texto continua no estilo anterior: o chip volta junto
+    // (a menos que outra nota já tenha sido aberta e escolhido o próprio estilo)
+    if (!done && viewRef.current === view) setSelectedMode(previousMode);
   };
 
   // ---------- Ditado novo a partir de arquivo ou exemplo ----------
@@ -236,6 +273,8 @@ export function useDictation(params: DictationParams) {
 
   /** Abre uma entrada do histórico como texto atual */
   const openNote = (note: DictationNote) => {
+    flushManualEdit();
+    viewRef.current++;
     setRefinedText(note.refinedText);
     setRawCapturedText(note.rawText);
     setFillerWordsRemoved(note.fillerWordsRemoved);

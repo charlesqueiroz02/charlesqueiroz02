@@ -4,7 +4,7 @@
  * Este componente só junta as peças: dados locais (useLocalData), gravação (useRecorder),
  * IA (useDictation), avisos e as telas.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Smartphone, Sparkles } from 'lucide-react';
 import { useLocalData } from './hooks/useLocalData';
 import { useRecorder } from './hooks/useRecorder';
@@ -112,7 +112,7 @@ export default function App() {
   });
 
   // Versão real do app instalado (no navegador não há versão de loja para mostrar)
-  const appVersion = getAppVersion();
+  const appVersion = useMemo(getAppVersion, []);
 
   return (
     <div className="min-h-screen bg-[#090A0F] text-zinc-100 flex flex-col selection:bg-purple-500/30 selection:text-white">
