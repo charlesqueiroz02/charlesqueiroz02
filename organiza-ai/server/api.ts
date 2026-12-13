@@ -1,5 +1,5 @@
 import express, { Request, Response } from 'express';
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import dotenv from 'dotenv';
 import { CATEGORIES, CATEGORY_IDS } from '../src/lib/categories.js';
 import { sanitize, type RawTx } from '../src/lib/transactions.js';
@@ -47,6 +47,18 @@ const ai = new GoogleGenAI({ apiKey });
 type Contents = Parameters<typeof ai.models.generateContent>[0]['contents'];
 
 /**
+ * Ler um extrato é transcrição, não raciocínio. Sem limitar o "pensamento", os modelos
+ * novos chegam a gastar o tempo todo da função antes de responder.
+ * Gemini 3+ usa thinkingLevel; o 2.5 usa thinkingBudget (0 = desligado no Flash).
+ */
+export function thinkingFor(model: string) {
+  if (/^gemini-2\.5-flash/.test(model)) return { thinkingBudget: 0 };
+  if (/^gemini-2\.5-pro/.test(model)) return { thinkingBudget: 128 };
+  if (/^gemini-[3-9]/.test(model)) return { thinkingLevel: ThinkingLevel.LOW };
+  return undefined;
+}
+
+/**
  * Chama o Gemini pedindo JSON no formato do schema. Tenta modelos reservas se o
  * configurado não existir para a chave. Nunca devolve a chave em mensagens de erro.
  */
@@ -57,17 +69,20 @@ async function askGemini(contents: Contents, schema: object, timeoutMs: number, 
   let reason: AiReason = 'outro';
   let detail = '';
   let model = GEMINI_MODEL;
+  const plainConfig = new Set<string>();
   for (let i = 0; i < models.length && i < 4; i++) {
     model = models[i];
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      const left = Math.max(2000, deadline - Date.now());
+      // Se ainda houver modelo reserva, o primeiro não pode gastar todo o tempo
+      const remaining = deadline - Date.now();
+      const left = Math.max(2000, i < models.length - 1 && remaining > 30_000 ? Math.round(remaining * 0.6) : remaining);
       const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('Timeout waiting for model response')), left); });
       const response = await Promise.race([
         ai.models.generateContent({
           model,
           contents,
-          config: { responseMimeType: 'application/json', responseJsonSchema: schema, temperature, maxOutputTokens: 32_768 },
+          config: { responseMimeType: 'application/json', responseJsonSchema: schema, temperature, maxOutputTokens: 32_768, thinkingConfig: plainConfig.has(model) ? undefined : thinkingFor(model) },
         }),
         timeout,
       ]);
@@ -91,6 +106,17 @@ async function askGemini(contents: Contents, schema: object, timeoutMs: number, 
       reason = classifyAiError(msg, Number(err?.status) || undefined);
       detail = redactSecrets(msg);
       console.log(`Gemini falhou (modelo ${model}, motivo ${reason}): ${detail}`);
+      // Modelo que não aceita o ajuste de "pensamento": repete sem ele
+      if (/thinking/i.test(msg) && !plainConfig.has(model)) {
+        plainConfig.add(model);
+        i--;
+        continue;
+      }
+      // Modelo inexistente ou lento demais: tenta o próximo, se ainda houver tempo
+      if (reason === 'tempo' && deadline - Date.now() > 12_000) {
+        if (workingModel === model) workingModel = null;
+        continue;
+      }
       if (reason !== 'modelo') break;
       if (workingModel === model) workingModel = null;
       const hint = suggestedModel(msg);
