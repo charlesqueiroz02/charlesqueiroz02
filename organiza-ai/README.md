@@ -15,7 +15,7 @@ Você envia o **extrato do banco ou a fatura do cartão** (PDF, foto, CSV ou OFX
 | Tela | O que faz |
 |---|---|
 | **Painel** | Receitas, despesas, saldo e taxa de poupança. Gráficos de receitas x despesas por mês, saldo acumulado, gasto por categoria e divisão em grupos (essenciais, estilo de vida, futuro). Mostra onde você mais gasta e as parcelas em andamento |
-| **Importar** | Arraste PDF/foto (lidos pela IA) ou CSV/OFX (lidos no próprio aparelho). Dá para tirar a foto pelo celular. Antes de salvar você revisa tudo, e lançamentos repetidos já vêm desmarcados |
+| **Importar** | **Conectar banco (Open Finance)** traz conta e cartão direto do banco. Ou arraste PDF/foto (lidos pela IA) ou CSV/OFX (lidos no próprio aparelho). Dá para tirar a foto pelo celular. Antes de salvar você revisa tudo, e lançamentos repetidos já vêm desmarcados |
 | **Lançamentos** | Busca e filtros. Ao trocar a categoria, o app corrige os lançamentos parecidos e aplica a regra nas próximas importações. Também tem lançamento manual, backup em JSON, exportação para CSV e restauração |
 | **Orçamento** | Métodos **50/30/20**, **70/20/10**, **Envelopes**, **Base zero** e **Pague-se primeiro**. Gráfico ideal x real e realocações calculadas |
 | **Objetivos** | Metas com prazo e prioridade: quanto guardar por mês, progresso e registro de aportes. Sugere a reserva de emergência (6× os gastos essenciais) |
@@ -29,9 +29,29 @@ Você envia o **extrato do banco ou a fatura do cartão** (PDF, foto, CSV ou OFX
 - **Tema:** o botão no topo alterna entre **Automático** (segue o celular/computador), **Claro** e **Escuro**. A escolha fica salva. Os gráficos têm cores próprias para cada tema, validadas para daltonismo.
 - **Responsivo:** barra de navegação inferior no celular e no tablet, menu no topo a partir de 1024 px. Listas e gráficos se reorganizam sem rolagem lateral (testado de 320 px a 1440 px).
 
+## Open Finance (conectar o banco)
+
+A conexão usa a [Pluggy](https://pluggy.ai), agregadora autorizada no Open Finance Brasil.
+
+1. Em **Importar → Conectar banco**, a pessoa escolhe o banco no widget da Pluggy e autoriza no app do banco. O Organiza não vê nem guarda senha.
+2. Ao voltar, o app sincroniza os últimos 90 dias. Os lançamentos passam pela mesma revisão dos arquivos: categorias pelas regras aprendidas, parcelas do cartão, duplicados com PDF/CSV já desmarcados. O que já veio do banco não entra de novo.
+3. **Sincronizar** busca o que é novo (volta 10 dias a partir da última vez, porque bancos lançam com atraso). **Reautorizar** aparece quando o consentimento vence. **Desconectar** apaga a conexão na Pluggy e encerra o acesso.
+
+**Para ativar** (quem publica o app):
+
+1. Crie uma conta em `dashboard.pluggy.ai` e uma *Application*. Copie o *Client ID* e o *Client Secret*.
+2. Na Vercel, cadastre `PLUGGY_CLIENT_ID` e `PLUGGY_CLIENT_SECRET`. Para testar com o banco fictício *Pluggy Bank*, cadastre também `PLUGGY_INCLUDE_SANDBOX=true`.
+3. Se a Pluggy pedir, libere o domínio do app nas configurações da Application (o widget recusa sites não autorizados).
+4. Publique de novo. `/api/health` passa a mostrar `"openFinance": true`.
+
+Bancos reais em produção dependem do plano contratado com a Pluggy.
+
+**Segurança:** a chave da Pluggy fica só no servidor. Cada aparelho tem um identificador aleatório, gravado na conexão quando ela é criada e conferido em toda leitura. Sem ele, o id da conexão sozinho não abre nada. Esse identificador **não** vai no backup: em outro aparelho, conecte o banco de novo. O acesso é só de leitura e o servidor não guarda os lançamentos. *Apagar tudo* limpa o aparelho, mas não desconecta o banco: use **Desconectar** antes.
+
 ## Privacidade
 
 - Lançamentos, objetivos e regras ficam **só no navegador** (localStorage). O servidor não guarda nada.
+- No Open Finance, o servidor só repassa os lançamentos do banco para o aparelho. Nada fica salvo nele.
 - O service worker **nunca** guarda respostas da API: o cache offline tem só as telas do app.
 - O PDF ou a foto vai para o Gemini **apenas para leitura** e não fica salvo em lugar nenhum.
 - O Organizador IA recebe **somente totais por categoria**, as metas e os nomes dos estabelecimentos onde você mais gasta. Nunca recebe a lista de lançamentos.
@@ -50,7 +70,7 @@ Sem a chave, o app continua funcionando com CSV/OFX, dados de exemplo e plano au
 
 ## Publicar na Vercel
 
-Importe o repositório, defina **Root Directory = `organiza-ai`** e crie a variável `GEMINI_API_KEY`. O `vercel.json` já configura o build, a função `/api` (até 60 s) e os cabeçalhos de segurança.
+Importe o repositório, defina **Root Directory = `organiza-ai`** e crie a variável `GEMINI_API_KEY` (e, para o Open Finance, `PLUGGY_CLIENT_ID` e `PLUGGY_CLIENT_SECRET`). O `vercel.json` já configura o build, a função `/api` (até 60 s) e os cabeçalhos de segurança.
 
 ## Arquitetura
 
@@ -64,10 +84,13 @@ src/lib/
   methods.ts      # os 5 métodos e o cálculo das realocações
   goals.ts        # objetivos e reserva de emergência
   advisor.ts      # alertas, plano automático e o resumo enviado à IA
+  openfinance.ts  # conversão Pluggy → app (sinal, categoria, parcela, nome da conta)
+  openfinanceClient.ts # widget, sincronização e remoção do que já foi importado
   sample.ts       # dados de exemplo
 src/components/   # uma tela por arquivo; gráficos em Charts.tsx
 src/store.tsx     # estado e gravação no aparelho
 server/api.ts     # /api/extract (leitura do arquivo) e /api/advisor (plano)
+server/openfinance.ts # /api/openfinance/* (token, sync, status, disconnect)
 api/index.ts      # a mesma API como função da Vercel
 ```
 
@@ -76,6 +99,7 @@ api/index.ts      # a mesma API como função da Vercel
 | Categorias ou o grupo de uma categoria | `src/lib/categories.ts` |
 | Palavras que categorizam automaticamente | `src/lib/categorize.ts` |
 | Percentuais dos métodos ou o limite de corte por categoria | `src/lib/methods.ts` |
+| Como categorias da Pluggy viram categorias do app | `src/lib/openfinance.ts` → `CATEGORY_MAP` |
 | Instruções da IA para ler extratos | `server/api.ts` → `extractPrompt` |
 | Cores (claro e escuro) | `src/index.css` e `src/lib/chartTheme.ts`. A paleta segue a skill UI UX Pro Max, perfil *Personal Finance Tracker* (azul de confiança + verde de lucro), com ajustes de contraste anotados no CSS |
 | Instalação, offline e atualização | `public/manifest.webmanifest`, `public/sw.js` e `src/lib/pwa.ts` |

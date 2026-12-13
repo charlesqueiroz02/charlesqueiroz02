@@ -1,11 +1,13 @@
 # Melhorias sugeridas para o Organiza AI
 
+> Feito na versão 1.3: **Open Finance** pela Pluggy (conectar banco, sincronizar, reautorizar, desconectar).
+>
 > Feito na versão 1.1: app instalável (PWA) com funcionamento offline, atalhos e "Compartilhar → Organiza"; tema claro/escuro/automático; layout revisado de 320 px a 1440 px.
 
 Ordenadas por impacto. Os itens com **(rápido)** levam menos de um dia.
 
 ## 1. Dados e importação
-- **Open Finance**: conectar a conta e o cartão direto (via agregadores como Pluggy ou Belvo). Assim a importação de arquivos deixa de ser necessária.
+- **Open Finance, próximos passos**: sincronizar sozinho ao abrir o app (uma vez por dia); receber o webhook da Pluggy para avisar quando a conexão vencer; trazer saldo das contas e limite do cartão para o painel.
 - **Encaminhar por e-mail ou WhatsApp**: a pessoa reencaminha a fatura que recebeu e os lançamentos entram sozinhos.
 - **PDF com senha** (comum em faturas: os primeiros dígitos do CPF): pedir a senha e abrir o arquivo no aparelho antes de enviar.
 - **PDFs grandes**: dividir em páginas no navegador e ler em partes, acabando com o limite de 3 MB.

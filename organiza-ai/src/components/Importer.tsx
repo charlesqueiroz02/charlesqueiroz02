@@ -11,6 +11,7 @@ import { markDuplicates, sanitize } from '../lib/transactions';
 import type { Transaction } from '../lib/types';
 import { useStore } from '../store';
 import { Button, Card, Field, Note, inputCls } from './ui';
+import { OpenFinance } from './OpenFinance';
 import type { TabId } from '../App';
 
 type Row = Transaction & { duplicate: boolean; keep: boolean };
@@ -94,6 +95,13 @@ export function Importer({ go }: { go: (t: TabId) => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Lançamentos do Open Finance entram na mesma revisão (duplicados já vêm desmarcados)
+  const addFromBank = (txs: (Transaction & { duplicate: boolean })[]) =>
+    setRows(prev => {
+      const ids = new Set(prev.map(r => r.externalId).filter(Boolean));
+      return [...prev, ...txs.filter(t => !t.externalId || !ids.has(t.externalId)).map(t => ({ ...t, keep: !t.duplicate }))];
+    });
+
   const kept = rows.filter(r => r.keep);
   const save = () => {
     dispatch({ type: 'addTransactions', txs: kept.map(({ duplicate: _d, keep: _k, ...t }) => t) });
@@ -108,6 +116,8 @@ export function Importer({ go }: { go: (t: TabId) => void }) {
   return (
     <div className="space-y-4">
       <h1 className="font-display text-[26px] text-ink">Importar extrato ou fatura</h1>
+
+      <OpenFinance onImport={addFromBank} />
 
       <Card>
         <div

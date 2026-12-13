@@ -151,7 +151,7 @@ function DataTools() {
     try {
       const d = JSON.parse(await file.text()) as AppData;
       if (!Array.isArray(d.transactions) || !d.settings) throw new Error();
-      dispatch({ type: 'replaceAll', data: { version: 1, transactions: d.transactions, goals: d.goals ?? [], settings: d.settings, rules: d.rules ?? [] } });
+      dispatch({ type: 'replaceAll', data: { version: 1, transactions: d.transactions, goals: d.goals ?? [], settings: d.settings, rules: d.rules ?? [], connections: Array.isArray(d.connections) ? d.connections : data.connections } });
       setMsg({ tone: 'good', text: `Backup restaurado: ${d.transactions.length} lançamentos.` });
     } catch {
       setMsg({ tone: 'bad', text: 'Arquivo de backup inválido.' });

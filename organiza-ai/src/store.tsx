@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from 'react';
 import type { CategoryId } from './lib/categories';
 import { learnRule, merchantKey } from './lib/categorize';
-import type { AppData, Goal, Settings, Transaction } from './lib/types';
+import type { AppData, BankConnection, Goal, Settings, Transaction } from './lib/types';
 
 /**
  * Todos os dados ficam SÓ neste aparelho (localStorage). Nada é salvo no servidor.
@@ -10,7 +10,7 @@ import type { AppData, Goal, Settings, Transaction } from './lib/types';
 const KEY = 'organiza-ai:v1';
 
 export const DEFAULT_SETTINGS: Settings = { method: '50-30-20', monthlyIncome: 0, envelopes: {}, payYourselfPct: 15 };
-const EMPTY: AppData = { version: 1, transactions: [], goals: [], settings: DEFAULT_SETTINGS, rules: [] };
+const EMPTY: AppData = { version: 1, transactions: [], goals: [], settings: DEFAULT_SETTINGS, rules: [], connections: [] };
 
 export function loadData(): AppData {
   try {
@@ -23,6 +23,7 @@ export function loadData(): AppData {
       goals: Array.isArray(d.goals) ? d.goals : [],
       settings: { ...DEFAULT_SETTINGS, ...(d.settings ?? {}) },
       rules: Array.isArray(d.rules) ? d.rules : [],
+      connections: Array.isArray(d.connections) ? d.connections : [],
     };
   } catch {
     return EMPTY;
@@ -38,6 +39,8 @@ type Action =
   | { type: 'upsertGoal'; goal: Goal }
   | { type: 'deleteGoal'; id: string }
   | { type: 'settings'; patch: Partial<Settings> }
+  | { type: 'upsertConnection'; connection: BankConnection }
+  | { type: 'removeConnection'; itemId: string }
   | { type: 'replaceAll'; data: AppData }
   | { type: 'clear' };
 
@@ -68,6 +71,15 @@ function reducer(state: AppData, a: Action): AppData {
       return { ...state, goals: state.goals.filter(g => g.id !== a.id) };
     case 'settings':
       return { ...state, settings: { ...state.settings, ...a.patch } };
+    case 'upsertConnection': {
+      const exists = state.connections.some(c => c.itemId === a.connection.itemId);
+      return {
+        ...state,
+        connections: exists ? state.connections.map(c => (c.itemId === a.connection.itemId ? { ...c, ...a.connection } : c)) : [...state.connections, a.connection],
+      };
+    }
+    case 'removeConnection':
+      return { ...state, connections: state.connections.filter(c => c.itemId !== a.itemId) };
     case 'replaceAll':
       return a.data;
     case 'clear':

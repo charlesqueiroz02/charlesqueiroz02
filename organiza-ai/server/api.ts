@@ -5,6 +5,7 @@ import { CATEGORIES, CATEGORY_IDS } from '../src/lib/categories.js';
 import { sanitize, type RawTx } from '../src/lib/transactions.js';
 import { cleanApiKey, classifyAiError, redactSecrets, suggestedModel, type AiReason } from '../src/lib/aiStatus.js';
 import { rateLimit, securityHeaders, cleanText } from './security.js';
+import { openFinanceEnabled, openFinanceSandbox, registerOpenFinance } from './openfinance.js';
 
 dotenv.config();
 
@@ -267,8 +268,10 @@ ${JSON.stringify({ ...summary, pergunta: undefined }).slice(0, 12_000)}`;
   }
 });
 
+registerOpenFinance(app);
+
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, ai: !!apiKey, model: workingModel || GEMINI_MODEL, maxFileBytes: MAX_FILE_BYTES });
+  res.json({ ok: true, ai: !!apiKey, model: workingModel || GEMINI_MODEL, maxFileBytes: MAX_FILE_BYTES, openFinance: openFinanceEnabled, openFinanceSandbox });
 });
 
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Rota não encontrada.' }));

@@ -10,9 +10,22 @@ export interface Transaction {
   category: CategoryId;
   /** De onde veio: "Extrato Itaú", "Fatura Nubank"… */
   account: string;
-  source: 'pdf' | 'imagem' | 'csv' | 'manual' | 'exemplo';
+  source: 'pdf' | 'imagem' | 'csv' | 'manual' | 'exemplo' | 'openfinance';
   /** Parcela, quando a fatura informa (ex.: "3/10") */
   installment?: string;
+  /** Id no Open Finance (Pluggy), para não importar o mesmo lançamento duas vezes */
+  externalId?: string;
+}
+
+/** Banco conectado pelo Open Finance. Só o id da conexão fica guardado; nenhuma senha. */
+export interface BankConnection {
+  itemId: string;
+  institution: string;
+  connectedAt: string;
+  /** Última sincronização (ISO) */
+  lastSync?: string;
+  status?: string;
+  executionStatus?: string;
 }
 
 export interface Goal {
@@ -50,6 +63,7 @@ export interface AppData {
   goals: Goal[];
   settings: Settings;
   rules: CategoryRule[];
+  connections: BankConnection[];
 }
 
 /** Sugestão de realocação: tirar `amount` por mês de `from` e mandar para `to`. */
