@@ -18,6 +18,8 @@
   --color-brand: #1f6f5c;
   --color-brand-dark: #165244;
   --color-brand-soft: #e3efe9;
+  /* texto sobre fundo brand (botão principal) */
+  --color-on-brand: #ffffff;
   --color-good: #1d7a3a;
   --color-good-soft: #e5f3e8;
   --color-bad: #b4352f;
@@ -25,6 +27,31 @@
   --color-warn: #9a5b00;
   --color-warn-soft: #fdf1dc;
 }
+
+/*
+ * Tema escuro: ativado por <html data-theme="dark"> (botão de tema no topo).
+ * Mesmos nomes de cor, valores próprios para fundo escuro (não é inversão automática).
+ * color-scheme faz campos, calendário e barras de rolagem do navegador ficarem escuros.
+ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-paper: #111917;
+  --color-card: #18221f;
+  --color-ink: #e6ece9;
+  --color-muted: #9aa8a3;
+  --color-line: #2a3632;
+  --color-brand: #4fb896;
+  --color-brand-dark: #7fd3b4;
+  --color-brand-soft: #1b352d;
+  --color-on-brand: #0c1512;
+  --color-good: #6fd08a;
+  --color-good-soft: #16301f;
+  --color-bad: #f2918a;
+  --color-bad-soft: #3a1f1d;
+  --color-warn: #f2bd62;
+  --color-warn-soft: #342914;
+}
+:root[data-theme="light"] { color-scheme: light; }
 
 html { -webkit-text-size-adjust: 100%; }
 body {
@@ -37,3 +64,10 @@ body {
 :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; border-radius: 6px; }
 /* Recharts: sem contorno preto ao clicar nas barras */
 .recharts-wrapper *:focus { outline: none; }
+
+/* Troca de tema suave (desligada para quem pede menos movimento) */
+@media (prefers-reduced-motion: no-preference) {
+  body, header, nav, section { transition: background-color .2s ease, border-color .2s ease; }
+}
+/* Ícone do calendário dos campos de data visível no escuro */
+:root[data-theme="dark"] input::-webkit-calendar-picker-indicator { filter: invert(0.85); }

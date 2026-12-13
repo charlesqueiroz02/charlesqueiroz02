@@ -1,10 +1,11 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Camera, FileUp, Loader2, Trash2 } from 'lucide-react';
 import { CATEGORIES, type CategoryId } from '../lib/categories';
 import { applyRules } from '../lib/categorize';
 import { AI_REASON_TEXT, type AiReason } from '../lib/aiStatus';
 import { parseCsv, parseOfx } from '../lib/fileParsers';
 import { fileKind, readText, toUpload } from '../lib/fileUpload';
+import { takeSharedFiles } from '../lib/pwa';
 import { brl, dateBR } from '../lib/format';
 import { markDuplicates, sanitize } from '../lib/transactions';
 import type { Transaction } from '../lib/types';
@@ -39,12 +40,18 @@ export function Importer({ go }: { go: (t: TabId) => void }) {
       return sanitize(raw, { account: label || file.name.replace(/\.\w+$/, ''), source: 'csv', rules: data.rules });
     }
     if (kind === 'desconhecido') throw new Error('Formato não aceito. Use PDF, foto (JPG/PNG), CSV ou OFX.');
+    if (!navigator.onLine) throw new Error('Sem internet: PDF e foto precisam da IA. CSV e OFX funcionam offline.');
     const upload = await toUpload(file);
-    const res = await fetch('/api/extract', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...upload, account: label, hint }),
-    });
+    let res: Response;
+    try {
+      res = await fetch('/api/extract', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...upload, account: label, hint }),
+      });
+    } catch {
+      throw new Error('Não consegui falar com o servidor. Confira a internet e tente de novo.');
+    }
     const body = await res.json().catch(() => ({}));
     if (!res.ok) {
       const reason = body?.aiStatus?.reason as Exclude<AiReason, 'ok'> | undefined;
@@ -76,6 +83,16 @@ export function Importer({ go }: { go: (t: TabId) => void }) {
       }
     }
   }
+
+  // Arquivos enviados pelo "Compartilhar" do celular (app instalado): lê assim que a tela abre
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('compartilhado')) return;
+    url.searchParams.delete('compartilhado');
+    history.replaceState(null, '', url.pathname + url.search + url.hash);
+    takeSharedFiles().then(fs => { if (fs.length) handleFiles(fs); }).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const kept = rows.filter(r => r.keep);
   const save = () => {
@@ -146,39 +163,23 @@ export function Importer({ go }: { go: (t: TabId) => void }) {
           action={<Button onClick={save} disabled={!kept.length}>Salvar {kept.length}</Button>}
         >
           {rows.some(r => r.duplicate) && <div className="mb-3"><Note tone="warn">Alguns lançamentos já existiam e vieram desmarcados para não contar em dobro.</Note></div>}
-          <div className="-mx-4 overflow-x-auto sm:mx-0">
-            <table className="w-full min-w-[640px] text-[13.5px]">
-              <thead>
-                <tr className="border-b border-line text-left text-[12px] uppercase tracking-wide text-muted">
-                  <th className="w-8 py-2 pl-4 sm:pl-0"><span className="sr-only">Importar</span></th>
-                  <th className="py-2">Data</th>
-                  <th className="py-2">Descrição</th>
-                  <th className="py-2">Categoria</th>
-                  <th className="py-2 text-right">Valor</th>
-                  <th className="w-8" />
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map(r => (
-                  <tr key={r.id} className={`border-b border-line last:border-0 ${r.keep ? '' : 'opacity-45'}`}>
-                    <td className="py-1.5 pl-4 sm:pl-0"><input type="checkbox" checked={r.keep} onChange={e => update(r.id, { keep: e.target.checked })} aria-label={`Importar ${r.description}`} /></td>
-                    <td className="py-1.5 whitespace-nowrap tabular">{dateBR(r.date)}</td>
-                    <td className="py-1.5">
-                      <span className="line-clamp-1">{r.description}</span>
-                      <span className="text-[12px] text-muted">{r.account}{r.installment ? ` · parcela ${r.installment}` : ''}{r.duplicate ? ' · já importado' : ''}</span>
-                    </td>
-                    <td className="py-1.5">
-                      <select value={r.category} onChange={e => update(r.id, { category: e.target.value as CategoryId })} className="min-h-8 max-w-[180px] rounded-lg border border-line bg-card px-1.5 text-[13px]">
-                        {CATEGORIES.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
-                      </select>
-                    </td>
-                    <td className={`py-1.5 text-right whitespace-nowrap tabular font-medium ${r.amount > 0 ? 'text-good' : ''}`}>{r.amount > 0 ? '+' : '−'} {brl(Math.abs(r.amount))}</td>
-                    <td className="py-1.5 text-right"><button type="button" onClick={() => setRows(rs => rs.filter(x => x.id !== r.id))} className="p-1 text-muted hover:text-bad" aria-label="Remover linha"><Trash2 className="h-4 w-4" /></button></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {/* Celular: [✓] descrição | valor  /  categoria | remover. Tela larga: uma linha por lançamento. */}
+          <ul className="divide-y divide-line text-[13.5px]">
+            {rows.map(r => (
+              <li key={r.id} className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 py-2 sm:grid-cols-[auto_minmax(0,1fr)_180px_8rem_auto] ${r.keep ? '' : 'opacity-50'}`}>
+                <input type="checkbox" className="h-4 w-4" checked={r.keep} onChange={e => update(r.id, { keep: e.target.checked })} aria-label={`Importar ${r.description}`} />
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{r.description}</p>
+                  <p className="truncate text-[12px] text-muted">{dateBR(r.date)} · {r.account}{r.installment ? ` · parcela ${r.installment}` : ''}{r.duplicate ? ' · já importado' : ''}</p>
+                </div>
+                <span className={`text-right whitespace-nowrap tabular font-semibold sm:order-4 ${r.amount > 0 ? 'text-good' : ''}`}>{r.amount > 0 ? '+' : '−'} {brl(Math.abs(r.amount))}</span>
+                <select value={r.category} onChange={e => update(r.id, { category: e.target.value as CategoryId })} className="col-start-2 min-h-9 w-full min-w-0 rounded-lg border border-line bg-card px-1.5 text-[13px] sm:order-3 sm:col-start-auto" aria-label={`Categoria de ${r.description}`}>
+                  {CATEGORIES.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+                </select>
+                <button type="button" onClick={() => setRows(rs => rs.filter(x => x.id !== r.id))} className="flex h-9 w-9 items-center justify-center justify-self-end text-muted hover:text-bad sm:order-5" aria-label={`Remover ${r.description}`}><Trash2 className="h-4 w-4" /></button>
+              </li>
+            ))}
+          </ul>
         </Card>
       )}
 

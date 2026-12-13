@@ -54,7 +54,7 @@ export function Dashboard({ go }: { go: (t: TabId) => void }) {
         <Note tone="warn">Nenhuma receita no período. Se você importou só a fatura do cartão, importe também o extrato da conta (onde cai o salário) ou informe sua renda na aba Orçamento.</Note>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card title="Receitas x despesas" subtitle="Por mês, sem contar transferências entre suas contas nem pagamento de fatura">
           <MonthlyBars data={series} />
         </Card>
@@ -63,7 +63,7 @@ export function Dashboard({ go }: { go: (t: TabId) => void }) {
         </Card>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         <Card title="Para onde vai o dinheiro" subtitle={`Gasto ${avgLabel} por categoria`} className="lg:col-span-3">
           <CategoryBars data={cats} />
         </Card>

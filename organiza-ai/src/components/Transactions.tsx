@@ -60,21 +60,22 @@ export function Transactions() {
 
         <ul className="mt-3 divide-y divide-line">
           {list.slice(0, limit).map(t => (
-            <li key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
-              <div className="min-w-0 flex-1 basis-56">
+            /* Celular: descrição | valor  /  categoria | apagar. Tela larga: tudo em uma linha. */
+            <li key={t.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 py-2.5 sm:grid-cols-[minmax(0,1fr)_190px_7.5rem_auto]">
+              <div className="min-w-0">
                 <p className="truncate text-[14px] font-medium">{t.description}</p>
-                <p className="text-[12px] text-muted">{dateBR(t.date)} · {t.account}{t.installment ? ` · parcela ${t.installment}` : ''}</p>
+                <p className="truncate text-[12px] text-muted">{dateBR(t.date)} · {t.account}{t.installment ? ` · parcela ${t.installment}` : ''}</p>
               </div>
+              <span className={`text-right text-[14px] font-semibold whitespace-nowrap tabular sm:order-3 ${t.amount > 0 ? 'text-good' : ''}`}>{t.amount > 0 ? '+' : '−'} {brl(Math.abs(t.amount))}</span>
               <select
                 value={t.category}
                 onChange={e => recategorize(t.id, e.target.value as CategoryId)}
-                className="min-h-8 max-w-[190px] rounded-lg border border-line bg-card px-1.5 text-[13px]"
+                className="min-h-9 w-full min-w-0 rounded-lg border border-line bg-card px-1.5 text-[13px] sm:order-2"
                 aria-label={`Categoria de ${t.description}`}
               >
                 {CATEGORIES.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
               </select>
-              <span className={`w-28 text-right text-[14px] font-semibold tabular ${t.amount > 0 ? 'text-good' : ''}`}>{t.amount > 0 ? '+' : '−'} {brl(Math.abs(t.amount))}</span>
-              <button type="button" onClick={() => dispatch({ type: 'deleteTransactions', ids: [t.id] })} className="p-1 text-muted hover:text-bad" aria-label={`Apagar ${t.description}`}>
+              <button type="button" onClick={() => dispatch({ type: 'deleteTransactions', ids: [t.id] })} className="flex h-9 w-9 items-center justify-center justify-self-end text-muted hover:text-bad sm:order-4" aria-label={`Apagar ${t.description}`}>
                 <Trash2 className="h-4 w-4" />
               </button>
             </li>

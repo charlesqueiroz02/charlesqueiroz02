@@ -1,0 +1,38 @@
+{
+  "name": "Organiza AI — organizador financeiro pessoal",
+  "short_name": "Organiza",
+  "description": "Envie o extrato ou a fatura do cartão (PDF ou foto): a IA organiza os gastos, propõe realocações e acompanha seus objetivos.",
+  "id": "/",
+  "start_url": "/?origem=atalho",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#f6f4ef",
+  "theme_color": "#1f6f5c",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "categories": ["finance", "productivity"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Importar extrato ou fatura", "short_name": "Importar", "url": "/?origem=atalho#importar", "icons": [{ "src": "/icons/icon-96.png", "sizes": "96x96" }] },
+    { "name": "Organizador IA", "short_name": "Organizador", "url": "/?origem=atalho#organizador", "icons": [{ "src": "/icons/icon-96.png", "sizes": "96x96" }] },
+    { "name": "Objetivos", "short_name": "Objetivos", "url": "/?origem=atalho#objetivos", "icons": [{ "src": "/icons/icon-96.png", "sizes": "96x96" }] }
+  ],
+  "share_target": {
+    "action": "/compartilhar",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [
+        { "name": "files", "accept": ["application/pdf", "image/*", "text/csv", ".csv", ".ofx", ".pdf"] }
+      ]
+    }
+  }
+}

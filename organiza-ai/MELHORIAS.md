@@ -1,5 +1,7 @@
 # Melhorias sugeridas para o Organiza AI
 
+> Feito na versão 1.1: app instalável (PWA) com funcionamento offline, atalhos e "Compartilhar → Organiza"; tema claro/escuro/automático; layout revisado de 320 px a 1440 px.
+
 Ordenadas por impacto. Os itens com **(rápido)** levam menos de um dia.
 
 ## 1. Dados e importação
@@ -23,8 +25,6 @@ Ordenadas por impacto. Os itens com **(rápido)** levam menos de um dia.
 - **Lembrete mensal** para importar o extrato novo (notificação do PWA).
 
 ## 4. Experiência
-- **App instalável (PWA) e offline** (rápido): manifesto e service worker, como no Valorize AI.
-- **Tema escuro** (rápido): seguir o mesmo esquema do Valorize.
 - **Desfazer** (rápido): ao apagar lançamentos ou recategorizar em massa.
 - **Edição em massa** na aba Lançamentos: selecionar vários e trocar a categoria de uma vez.
 - **Relatório mensal em PDF**, para guardar ou mostrar a um planejador financeiro.

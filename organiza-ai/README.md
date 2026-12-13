@@ -21,9 +21,18 @@ Você envia o **extrato do banco ou a fatura do cartão** (PDF, foto, CSV ou OFX
 | **Objetivos** | Metas com prazo e prioridade: quanto guardar por mês, progresso e registro de aportes. Sugere a reserva de emergência (6× os gastos essenciais) |
 | **Organizador IA** | Diagnóstico, realocações, objetivos sugeridos, alertas e próximos passos. Aceita perguntas. Sem IA, usa um plano automático feito com as regras do app |
 
+## App instalável, tema escuro e celular
+
+- **Instalar:** no Android e no computador (Chrome/Edge) aparece o botão **Instalar app** no topo. No iPhone, o mesmo botão explica o caminho: Safari → Compartilhar → *Adicionar à Tela de Início*. Instalado, o app abre em tela cheia, tem atalhos (Importar, Organizador, Objetivos) e funciona **sem internet** depois da primeira visita. Só a leitura de PDF/foto e o Organizador IA precisam de conexão.
+- **Compartilhar → Organiza** (Android, com o app instalado): no app do banco ou no Gmail, compartilhe o PDF ou a foto da fatura e escolha *Organiza*. A tela Importar abre com o arquivo.
+- **Atualizações:** quando sai uma versão nova, aparece o aviso *Nova versão disponível → Atualizar agora*. Ao publicar, aumente `VERSION` em `public/sw.js`.
+- **Tema:** o botão no topo alterna entre **Automático** (segue o celular/computador), **Claro** e **Escuro**. A escolha fica salva. Os gráficos têm cores próprias para cada tema, validadas para daltonismo.
+- **Responsivo:** barra de navegação inferior no celular e no tablet, menu no topo a partir de 1024 px. Listas e gráficos se reorganizam sem rolagem lateral (testado de 320 px a 1440 px).
+
 ## Privacidade
 
 - Lançamentos, objetivos e regras ficam **só no navegador** (localStorage). O servidor não guarda nada.
+- O service worker **nunca** guarda respostas da API: o cache offline tem só as telas do app.
 - O PDF ou a foto vai para o Gemini **apenas para leitura** e não fica salvo em lugar nenhum.
 - O Organizador IA recebe **somente totais por categoria**, as metas e os nomes dos estabelecimentos onde você mais gasta. Nunca recebe a lista de lançamentos.
 
@@ -68,4 +77,5 @@ api/index.ts      # a mesma API como função da Vercel
 | Palavras que categorizam automaticamente | `src/lib/categorize.ts` |
 | Percentuais dos métodos ou o limite de corte por categoria | `src/lib/methods.ts` |
 | Instruções da IA para ler extratos | `server/api.ts` → `extractPrompt` |
-| Cores | `src/index.css` e `src/lib/chartTheme.ts` |
+| Cores (claro e escuro) | `src/index.css` e `src/lib/chartTheme.ts` |
+| Instalação, offline e atualização | `public/manifest.webmanifest`, `public/sw.js` e `src/lib/pwa.ts` |

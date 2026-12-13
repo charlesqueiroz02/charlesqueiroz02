@@ -5,8 +5,8 @@ export function Card({ title, subtitle, action, children, className = '' }: { ti
   return (
     <section className={`rounded-2xl border border-line bg-card p-4 sm:p-5 ${className}`}>
       {(title || action) && (
-        <header className="mb-4 flex items-start justify-between gap-3">
-          <div>
+        <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 flex-1 basis-52">
             {title && <h2 className="text-[15px] font-semibold text-ink">{title}</h2>}
             {subtitle && <p className="mt-0.5 text-[13px] text-muted">{subtitle}</p>}
           </div>
@@ -31,7 +31,7 @@ export function Stat({ label, value, hint, tone = 'neutral' }: { label: string; 
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-brand text-white hover:bg-brand-dark disabled:opacity-50',
+  primary: 'bg-brand text-on-brand hover:bg-brand-dark disabled:opacity-50',
   secondary: 'border border-line bg-card text-ink hover:bg-paper disabled:opacity-50',
   ghost: 'text-brand hover:bg-brand-soft disabled:opacity-50',
   danger: 'border border-line bg-card text-bad hover:bg-bad-soft',

@@ -53,7 +53,7 @@ export function Goals() {
 
       {editing && <GoalForm goal={editing} onClose={() => setEditing(null)} onSave={g => { dispatch({ type: 'upsertGoal', goal: g }); setEditing(null); }} />}
 
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {goals.map(g => {
           const need = monthlyNeeded(g);
           const p = progress(g);
