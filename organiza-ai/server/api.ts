@@ -40,7 +40,10 @@ app.use('/api/advisor', rateLimit({ windowMs: 10 * 60_000, max: 15, message: 'Li
 
 const apiKey = cleanApiKey(process.env.GEMINI_API_KEY);
 const GEMINI_MODEL = cleanApiKey(process.env.GEMINI_MODEL) || 'gemini-3.8-flash';
-const FALLBACK_MODELS = ['gemini-3.8-flash', 'gemini-2.5-flash'];
+// O 2.5 Flash não é mais liberado para chaves novas; o Google indica o 3.5 Flash-Lite no lugar.
+const FALLBACK_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+/** Modelos que estouraram o tempo recentemente vão para o fim da fila por 10 min. */
+const slowUntil = new Map<string, number>();
 let workingModel: string | null = null;
 const ai = new GoogleGenAI({ apiKey });
 
@@ -64,13 +67,17 @@ export function thinkingFor(model: string) {
  */
 async function askGemini(contents: Contents, schema: object, timeoutMs: number, temperature = 0.1) {
   if (!apiKey) return { ok: false as const, reason: 'sem_chave' as AiReason, detail: '', model: GEMINI_MODEL };
-  const models = Array.from(new Set([workingModel, GEMINI_MODEL, ...FALLBACK_MODELS].filter(Boolean) as string[]));
+  const now = Date.now();
+  const isSlow = (m: string) => (slowUntil.get(m) ?? 0) > now;
+  const models = Array.from(new Set([workingModel, GEMINI_MODEL, ...FALLBACK_MODELS].filter(Boolean) as string[]))
+    .sort((a, b) => Number(isSlow(a)) - Number(isSlow(b)));
+  let retriedBusy = false;
   const deadline = Date.now() + timeoutMs;
   let reason: AiReason = 'outro';
   let detail = '';
   let model = GEMINI_MODEL;
   const plainConfig = new Set<string>();
-  for (let i = 0; i < models.length && i < 4; i++) {
+  for (let i = 0; i < models.length && i < 6; i++) {
     model = models[i];
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
@@ -113,9 +120,20 @@ async function askGemini(contents: Contents, schema: object, timeoutMs: number, 
         continue;
       }
       // Modelo inexistente ou lento demais: tenta o próximo, se ainda houver tempo
+      if (reason === 'tempo') slowUntil.set(model, Date.now() + 10 * 60_000);
       if (reason === 'tempo' && deadline - Date.now() > 12_000) {
         if (workingModel === model) workingModel = null;
         continue;
+      }
+      // Sobrecarga do Google: tenta o próximo modelo; no último, espera um pouco e tenta mais uma vez
+      if (reason === 'ocupado' && deadline - Date.now() > 8_000) {
+        if (i < models.length - 1) continue;
+        if (!retriedBusy) {
+          retriedBusy = true;
+          await new Promise(r => setTimeout(r, 1500));
+          i--;
+          continue;
+        }
       }
       if (reason !== 'modelo') break;
       if (workingModel === model) workingModel = null;
