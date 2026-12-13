@@ -1,0 +1,71 @@
+# Organiza AI: organizador financeiro pessoal com IA
+
+Você envia o **extrato do banco ou a fatura do cartão** (PDF, foto, CSV ou OFX). A IA lê os lançamentos e o app:
+
+1. separa tudo por categoria e aprende com cada correção sua;
+2. compara seus gastos com o **método de organização** que você escolher;
+3. propõe **realocações** (de onde tirar, para onde mandar e quanto por mês);
+4. acompanha seus **objetivos** e sugere novos, começando pela reserva de emergência;
+5. mostra tudo em **gráficos**.
+
+> Ferramenta educativa. Nada aqui é recomendação de investimento.
+
+## Telas
+
+| Tela | O que faz |
+|---|---|
+| **Painel** | Receitas, despesas, saldo e taxa de poupança. Gráficos de receitas x despesas por mês, saldo acumulado, gasto por categoria e divisão em grupos (essenciais, estilo de vida, futuro). Mostra onde você mais gasta e as parcelas em andamento |
+| **Importar** | Arraste PDF/foto (lidos pela IA) ou CSV/OFX (lidos no próprio aparelho). Dá para tirar a foto pelo celular. Antes de salvar você revisa tudo, e lançamentos repetidos já vêm desmarcados |
+| **Lançamentos** | Busca e filtros. Ao trocar a categoria, o app corrige os lançamentos parecidos e aplica a regra nas próximas importações. Também tem lançamento manual, backup em JSON, exportação para CSV e restauração |
+| **Orçamento** | Métodos **50/30/20**, **70/20/10**, **Envelopes**, **Base zero** e **Pague-se primeiro**. Gráfico ideal x real e realocações calculadas |
+| **Objetivos** | Metas com prazo e prioridade: quanto guardar por mês, progresso e registro de aportes. Sugere a reserva de emergência (6× os gastos essenciais) |
+| **Organizador IA** | Diagnóstico, realocações, objetivos sugeridos, alertas e próximos passos. Aceita perguntas. Sem IA, usa um plano automático feito com as regras do app |
+
+## Privacidade
+
+- Lançamentos, objetivos e regras ficam **só no navegador** (localStorage). O servidor não guarda nada.
+- O PDF ou a foto vai para o Gemini **apenas para leitura** e não fica salvo em lugar nenhum.
+- O Organizador IA recebe **somente totais por categoria**, as metas e os nomes dos estabelecimentos onde você mais gasta. Nunca recebe a lista de lançamentos.
+
+## Rodar localmente
+
+```bash
+cd organiza-ai
+npm install
+cp .env.example .env   # coloque sua GEMINI_API_KEY (aistudio.google.com/apikey)
+npm run dev            # http://localhost:3000
+npm test               # testes da lógica financeira
+```
+
+Sem a chave, o app continua funcionando com CSV/OFX, dados de exemplo e plano automático. Só a leitura de PDF e de foto fica indisponível.
+
+## Publicar na Vercel
+
+Importe o repositório, defina **Root Directory = `organiza-ai`** e crie a variável `GEMINI_API_KEY`. O `vercel.json` já configura o build, a função `/api` (até 60 s) e os cabeçalhos de segurança.
+
+## Arquitetura
+
+```
+src/lib/
+  categories.ts   # categorias e grupo de cada uma (essencial, estilo, futuro…)
+  categorize.ts   # palavras-chave e regras aprendidas com o usuário
+  transactions.ts # validação do que vem da IA/arquivos e detecção de duplicados
+  fileParsers.ts  # CSV e OFX (números e datas no formato brasileiro)
+  summary.ts      # médias, séries mensais e maiores estabelecimentos
+  methods.ts      # os 5 métodos e o cálculo das realocações
+  goals.ts        # objetivos e reserva de emergência
+  advisor.ts      # alertas, plano automático e o resumo enviado à IA
+  sample.ts       # dados de exemplo
+src/components/   # uma tela por arquivo; gráficos em Charts.tsx
+src/store.tsx     # estado e gravação no aparelho
+server/api.ts     # /api/extract (leitura do arquivo) e /api/advisor (plano)
+api/index.ts      # a mesma API como função da Vercel
+```
+
+| Quero mudar… | Arquivo |
+|---|---|
+| Categorias ou o grupo de uma categoria | `src/lib/categories.ts` |
+| Palavras que categorizam automaticamente | `src/lib/categorize.ts` |
+| Percentuais dos métodos ou o limite de corte por categoria | `src/lib/methods.ts` |
+| Instruções da IA para ler extratos | `server/api.ts` → `extractPrompt` |
+| Cores | `src/index.css` e `src/lib/chartTheme.ts` |

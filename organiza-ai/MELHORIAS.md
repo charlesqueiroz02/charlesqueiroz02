@@ -1,0 +1,35 @@
+# Melhorias sugeridas para o Organiza AI
+
+Ordenadas por impacto. Os itens com **(rápido)** levam menos de um dia.
+
+## 1. Dados e importação
+- **Open Finance**: conectar a conta e o cartão direto (via agregadores como Pluggy ou Belvo). Assim a importação de arquivos deixa de ser necessária.
+- **Encaminhar por e-mail ou WhatsApp**: a pessoa reencaminha a fatura que recebeu e os lançamentos entram sozinhos.
+- **PDF com senha** (comum em faturas: os primeiros dígitos do CPF): pedir a senha e abrir o arquivo no aparelho antes de enviar.
+- **PDFs grandes**: dividir em páginas no navegador e ler em partes, acabando com o limite de 3 MB.
+- **Ligação automática entre "Pagamento de fatura" e a fatura** (rápido): achar o pagamento no extrato e conferir se ele bate com o total da fatura.
+
+## 2. Organização e inteligência
+- **Recorrências**: detectar contas fixas (aluguel, assinaturas, salário) e prever o mês seguinte, com o saldo projetado até o próximo salário.
+- **Orçamento mês a mês**: hoje o app usa médias. A ideia é guardar o plano de cada mês e comparar planejado x realizado ao longo do tempo.
+- **Alertas de envelope**: avisar quando uma categoria chegar a 80% do limite.
+- **Simulador "e se"**: "se eu cortar R$ 200 de delivery, quando chego na viagem?".
+- **Plano para sair das dívidas**: métodos bola de neve e avalanche, informando saldo e juros de cada dívida.
+- **Chat contínuo com o organizador**, com histórico da conversa.
+
+## 3. Conta e sincronização
+- **Login e nuvem opcionais** (ex.: Supabase com criptografia) para usar no celular e no computador. Hoje os dados ficam só no navegador, e o backup em JSON é manual.
+- **Modo casal/família**: orçamento compartilhado, com quem pagou o quê.
+- **Lembrete mensal** para importar o extrato novo (notificação do PWA).
+
+## 4. Experiência
+- **App instalável (PWA) e offline** (rápido): manifesto e service worker, como no Valorize AI.
+- **Tema escuro** (rápido): seguir o mesmo esquema do Valorize.
+- **Desfazer** (rápido): ao apagar lançamentos ou recategorizar em massa.
+- **Edição em massa** na aba Lançamentos: selecionar vários e trocar a categoria de uma vez.
+- **Relatório mensal em PDF**, para guardar ou mostrar a um planejador financeiro.
+
+## 5. Segurança e qualidade
+- Limite de uso por usuário (hoje é por IP), se o app passar a ter login.
+- Testes da tela (Playwright) para o fluxo importar → revisar → salvar.
+- Testes de leitura com extratos reais dos maiores bancos (Itaú, Bradesco, Nubank, Inter, Caixa, BB), para medir a precisão da IA.
