@@ -1,4 +1,4 @@
-import type { RawTx } from './transactions';
+import type { RawTx } from './transactions.js';
 
 /**
  * Leitura local (sem IA) de CSV e OFX — formatos que quase todo banco exporta.

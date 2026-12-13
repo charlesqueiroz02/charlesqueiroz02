@@ -1,4 +1,4 @@
-import { useResolvedTheme } from './theme';
+import { useResolvedTheme } from './theme.js';
 
 /**
  * Cores dos gráficos nos dois temas. Paleta categórica validada para daltonismo

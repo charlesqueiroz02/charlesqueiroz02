@@ -1,6 +1,6 @@
-import { currentMonth, monthsBetween, round2 } from './format';
-import type { Overview } from './summary';
-import type { Goal } from './types';
+import { currentMonth, monthsBetween, round2 } from './format.js';
+import type { Overview } from './summary.js';
+import type { Goal } from './types.js';
 
 /** Meses que faltam até o prazo (mínimo 1). */
 export function monthsLeft(goal: Goal, now = new Date()): number {

@@ -1,6 +1,6 @@
-import type { CategoryId } from './categories';
-import { uid } from './format';
-import type { Goal, Transaction } from './types';
+import type { CategoryId } from './categories.js';
+import { uid } from './format.js';
+import type { Goal, Transaction } from './types.js';
 
 /**
  * Dados de exemplo (3 meses) para conhecer o app sem enviar nenhum arquivo.

@@ -1,8 +1,8 @@
-import { CATEGORIES, EXPENSE_CATEGORIES, categoryBucket, categoryLabel, type CategoryId } from './categories';
-import { emergencyTarget, isEmergencyGoal, monthlyNeeded, sortGoals } from './goals';
-import { brl0, round2 } from './format';
-import type { Overview } from './summary';
-import type { Goal, MethodId, Reallocation, Settings } from './types';
+import { CATEGORIES, EXPENSE_CATEGORIES, categoryBucket, categoryLabel, type CategoryId } from './categories.js';
+import { emergencyTarget, isEmergencyGoal, monthlyNeeded, sortGoals } from './goals.js';
+import { brl0, round2 } from './format.js';
+import type { Overview } from './summary.js';
+import type { Goal, MethodId, Reallocation, Settings } from './types.js';
 
 export const METHODS: Record<MethodId, { name: string; short: string; how: string }> = {
   '50-30-20': {

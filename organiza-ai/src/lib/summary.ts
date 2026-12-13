@@ -1,7 +1,7 @@
-import { CATEGORIES, categoryBucket, type Bucket, type CategoryId } from './categories';
-import { merchantKey } from './categorize';
-import { round2 } from './format';
-import type { Transaction } from './types';
+import { CATEGORIES, categoryBucket, type Bucket, type CategoryId } from './categories.js';
+import { merchantKey } from './categorize.js';
+import { round2 } from './format.js';
+import type { Transaction } from './types.js';
 
 export interface MonthPoint {
   month: string;

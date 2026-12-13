@@ -1,10 +1,10 @@
-import { categoryLabel, type CategoryId } from './categories';
-import { merchantKey } from './categorize';
-import { brl0, pct, round2 } from './format';
-import { emergencyTarget, isEmergencyGoal, monthlyNeeded, sortGoals } from './goals';
-import { DEBT_MIN, METHODS, evaluateMethod, proposeReallocations, type MethodResult } from './methods';
-import { overview, topMerchants, type Overview } from './summary';
-import type { AdvisorPlan, Goal, Settings, Transaction } from './types';
+import { categoryLabel, type CategoryId } from './categories.js';
+import { merchantKey } from './categorize.js';
+import { brl0, pct, round2 } from './format.js';
+import { emergencyTarget, isEmergencyGoal, monthlyNeeded, sortGoals } from './goals.js';
+import { DEBT_MIN, METHODS, evaluateMethod, proposeReallocations, type MethodResult } from './methods.js';
+import { overview, topMerchants, type Overview } from './summary.js';
+import type { AdvisorPlan, Goal, Settings, Transaction } from './types.js';
 
 /** Compromissos de parcelas ainda a pagar ("3/10" → faltam 7 parcelas). */
 export function pendingInstallments(txs: Transaction[]) {

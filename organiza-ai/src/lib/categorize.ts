@@ -1,5 +1,5 @@
-import type { CategoryId } from './categories';
-import type { CategoryRule, Transaction } from './types';
+import type { CategoryId } from './categories.js';
+import type { CategoryRule, Transaction } from './types.js';
 
 /**
  * Categorização por palavras-chave. Usada no CSV, nos lançamentos manuais e

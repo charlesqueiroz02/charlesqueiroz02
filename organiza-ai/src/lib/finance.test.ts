@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { applyRules, guessCategory, learnRule, merchantKey } from './categorize';
-import { parseBRNumber, parseCsv, parseDate, parseOfx } from './fileParsers';
-import { emergencyTarget, monthlyNeeded, monthsToReach } from './goals';
-import { evaluateMethod, proposeReallocations } from './methods';
-import { advisorPayload, buildAdvisorInput, fallbackPlan, pendingInstallments } from './advisor';
-import { monthlySeries, overview } from './summary';
-import { isIsoDate, markDuplicates, sanitize } from './transactions';
-import { sampleData } from './sample';
-import type { Goal, Settings, Transaction } from './types';
+import { applyRules, guessCategory, learnRule, merchantKey } from './categorize.js';
+import { parseBRNumber, parseCsv, parseDate, parseOfx } from './fileParsers.js';
+import { emergencyTarget, monthlyNeeded, monthsToReach } from './goals.js';
+import { evaluateMethod, proposeReallocations } from './methods.js';
+import { advisorPayload, buildAdvisorInput, fallbackPlan, pendingInstallments } from './advisor.js';
+import { monthlySeries, overview } from './summary.js';
+import { isIsoDate, markDuplicates, sanitize } from './transactions.js';
+import { sampleData } from './sample.js';
+import type { Goal, Settings, Transaction } from './types.js';
 
 const tx = (date: string, description: string, amount: number, category: Transaction['category'], extra: Partial<Transaction> = {}): Transaction => ({
   id: `${date}${description}${amount}`, date, description, amount, category, account: 'Teste', source: 'manual', ...extra,

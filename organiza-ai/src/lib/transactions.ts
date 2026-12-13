@@ -1,7 +1,7 @@
-import { CATEGORY_IDS, isCategoryId, type CategoryId } from './categories';
-import { applyRules, guessCategory, merchantKey } from './categorize';
-import { round2, uid } from './format';
-import type { CategoryRule, Transaction } from './types';
+import { CATEGORY_IDS, isCategoryId, type CategoryId } from './categories.js';
+import { applyRules, guessCategory, merchantKey } from './categorize.js';
+import { round2, uid } from './format.js';
+import type { CategoryRule, Transaction } from './types.js';
 
 /** Identidade de um lançamento para achar duplicados (mesmo dia, valor e estabelecimento). */
 export const fingerprint = (t: Pick<Transaction, 'date' | 'amount' | 'description'>) =>

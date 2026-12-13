@@ -1,4 +1,4 @@
-import type { CategoryId } from './categories';
+import type { CategoryId } from './categories.js';
 
 /** Um lançamento. amount > 0 é entrada de dinheiro; amount < 0 é saída. */
 export interface Transaction {
