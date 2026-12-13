@@ -14,9 +14,9 @@ Você envia o **extrato do banco ou a fatura do cartão** (PDF, foto, CSV ou OFX
 
 | Tela | O que faz |
 |---|---|
-| **Painel** | Receitas, despesas, saldo e taxa de poupança. Gráficos de receitas x despesas por mês, saldo acumulado, gasto por categoria e divisão em grupos (essenciais, estilo de vida, futuro). Mostra onde você mais gasta e as parcelas em andamento |
+| **Painel** | Receitas, despesas, saldo e taxa de poupança, de todas as contas juntas ou de uma só. O quadro **Por banco e cartão** mostra quanto entra e sai em cada um e avisa os meses que ficaram sem importar. Gráficos de receitas x despesas por mês, saldo acumulado, gasto por categoria e divisão em grupos (essenciais, estilo de vida, futuro). Mostra onde você mais gasta e as parcelas em andamento |
 | **Importar** | **Conectar banco (Open Finance)** traz conta e cartão direto do banco. Ou arraste PDF/foto (lidos pela IA) ou CSV/OFX (lidos no próprio aparelho). Dá para tirar a foto pelo celular. Antes de salvar você revisa tudo, e lançamentos repetidos já vêm desmarcados |
-| **Lançamentos** | Busca e filtros. Ao trocar a categoria, o app corrige os lançamentos parecidos e aplica a regra nas próximas importações. Também tem lançamento manual, backup em JSON, exportação para CSV e restauração |
+| **Lançamentos** | Busca e filtros (mês, categoria, banco/cartão). Ao trocar a categoria, o app corrige os lançamentos parecidos e aplica a regra nas próximas importações. Também tem lançamento manual, backup em JSON, exportação para CSV e restauração |
 | **Orçamento** | Métodos **50/30/20**, **70/20/10**, **Envelopes**, **Base zero** e **Pague-se primeiro**. Gráfico ideal x real e realocações calculadas |
 | **Objetivos** | Metas com prazo e prioridade: quanto guardar por mês, progresso e registro de aportes. Sugere a reserva de emergência (6× os gastos essenciais) |
 | **Organizador IA** | Diagnóstico, realocações, objetivos sugeridos, alertas e próximos passos. Aceita perguntas. Sem IA, usa um plano automático feito com as regras do app |
@@ -47,6 +47,13 @@ A conexão usa a [Pluggy](https://pluggy.ai), agregadora autorizada no Open Fina
 Bancos reais em produção dependem do plano contratado com a Pluggy.
 
 **Segurança:** a chave da Pluggy fica só no servidor. Cada aparelho tem um identificador aleatório, gravado na conexão quando ela é criada e conferido em toda leitura. Sem ele, o id da conexão sozinho não abre nada. Esse identificador **não** vai no backup: em outro aparelho, conecte o banco de novo. O acesso é só de leitura e o servidor não guarda os lançamentos. *Apagar tudo* limpa o aparelho, mas não desconecta o banco: use **Desconectar** antes.
+
+## Vários bancos sem perder dados
+
+- Importe o extrato de cada conta e a fatura de cada cartão, do mesmo período. Dê um nome a cada conta em *Opções* (ex.: "Itaú conta", "Nubank cartão").
+- Pagamento de fatura e transferências entre contas suas não contam como gasto nem receita.
+- **Backup:** um aviso no topo lembra quando há dados novos sem backup (logo no primeiro uso e depois a cada 7 dias). No celular, *Fazer backup agora* abre o Compartilhar para salvar no Drive ou mandar por e-mail. *Lembrar depois* adia 3 dias.
+- **Proteção contra limpeza:** o app pede ao navegador armazenamento persistente, para ele não apagar os dados sozinho quando faltar espaço. O estado aparece em *Lançamentos → Seus dados*. Limpar os dados do navegador manualmente ainda apaga tudo, por isso o backup continua essencial.
 
 ## Privacidade
 
@@ -87,6 +94,7 @@ src/lib/
   openfinance.ts  # conversão Pluggy → app (sinal, categoria, parcela, nome da conta)
   openfinanceClient.ts # widget, sincronização e remoção do que já foi importado
   sample.ts       # dados de exemplo
+  backup.ts       # backup (compartilhar/baixar), lembrete e armazenamento persistente
 src/components/   # uma tela por arquivo; gráficos em Charts.tsx
 src/store.tsx     # estado e gravação no aparelho
 server/api.ts     # /api/extract (leitura do arquivo) e /api/advisor (plano)

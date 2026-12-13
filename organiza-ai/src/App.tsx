@@ -4,6 +4,8 @@ import { Dashboard } from './components/Dashboard';
 import { Importer } from './components/Importer';
 import { useThemeMode, type ThemeMode } from './lib/theme';
 import { applyUpdate, promptInstall, usePwa } from './lib/pwa';
+import { daysSince, needsBackup, saveBackup, snoozeReminder, useBackupState } from './lib/backup';
+import { useStore } from './store';
 
 // Telas carregadas sob demanda (abre mais rápido no celular)
 const Transactions = lazy(() => import('./components/Transactions').then(m => ({ default: m.Transactions })));
@@ -111,6 +113,8 @@ export default function App() {
         </div>
       )}
 
+      <BackupReminder />
+
       <main className="mx-auto max-w-6xl px-3 py-4 sm:px-4 sm:py-5">
         <ScreenBoundary key={tab}>
         <Suspense fallback={<div className="flex justify-center py-16 text-muted"><Loader2 className="h-6 w-6 animate-spin" /></div>}>
@@ -180,4 +184,38 @@ class ScreenBoundary extends Component<{ children: ReactNode }, { failed: boolea
       </div>
     );
   }
+}
+
+/** Lembrete discreto: há dados novos sem backup (nunca feito, ou o último tem 7+ dias). */
+function BackupReminder() {
+  const { data } = useStore();
+  const state = useBackupState();
+  const [saving, setSaving] = useState(false);
+  const real = data.transactions.some(t => t.source !== 'exemplo');
+  if (!needsBackup(state, real)) return null;
+  const ago = daysSince(state.backupAt);
+  const save = async () => {
+    setSaving(true);
+    try {
+      await saveBackup(data);
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <div className="border-b border-line bg-warn-soft" role="status">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2 text-[13.5px] text-warn">
+        <Download className="h-4 w-4 shrink-0" aria-hidden />
+        <span className="min-w-0 flex-1 basis-56">
+          {ago === null ? 'Seus dados estão só neste aparelho. Faça um backup para não perdê-los.' : `Último backup há ${ago} dias e houve mudanças depois. Faça um novo.`}
+        </span>
+        <button type="button" onClick={save} disabled={saving} className="font-semibold underline underline-offset-2 disabled:opacity-60">
+          Fazer backup agora
+        </button>
+        <button type="button" onClick={() => snoozeReminder()} className="text-[12.5px] underline underline-offset-2 opacity-80">
+          Lembrar depois
+        </button>
+      </div>
+    </div>
+  );
 }

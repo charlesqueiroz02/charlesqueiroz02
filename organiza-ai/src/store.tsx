@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
+import { markChanged, requestPersistence } from './lib/backup';
 import type { CategoryId } from './lib/categories';
 import { learnRule, merchantKey } from './lib/categorize';
 import type { AppData, BankConnection, Goal, Settings, Transaction } from './lib/types';
@@ -91,12 +92,18 @@ const Ctx = createContext<{ data: AppData; dispatch: (a: Action) => void } | nul
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [data, dispatch] = useReducer(reducer, undefined, loadData);
+  const first = useRef(true);
   useEffect(() => {
     try {
       localStorage.setItem(KEY, JSON.stringify(data));
     } catch {
       console.warn('Não foi possível salvar no aparelho (armazenamento cheio?)');
     }
+    // A carga inicial não é alteração; o resto conta para o lembrete de backup
+    if (first.current) first.current = false;
+    else markChanged();
+    // Com dados de verdade, pede ao navegador para não apagá-los sozinho
+    if (data.transactions.some(t => t.source !== 'exemplo')) requestPersistence();
   }, [data]);
   const value = useMemo(() => ({ data, dispatch }), [data]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

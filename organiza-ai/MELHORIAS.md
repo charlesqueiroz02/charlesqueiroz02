@@ -1,5 +1,7 @@
 # Melhorias sugeridas para o Organiza AI
 
+> Feito na versão 1.4: filtro e resumo por banco/cartão com aviso de meses faltando; lembrete de backup; armazenamento persistente.
+>
 > Feito na versão 1.3: **Open Finance** pela Pluggy (conectar banco, sincronizar, reautorizar, desconectar).
 >
 > Feito na versão 1.1: app instalável (PWA) com funcionamento offline, atalhos e "Compartilhar → Organiza"; tema claro/escuro/automático; layout revisado de 320 px a 1440 px.

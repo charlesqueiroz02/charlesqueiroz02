@@ -125,3 +125,47 @@ export function topMerchants(txs: Transaction[], n = 8) {
 }
 
 export const categoryOrder = new Map(CATEGORIES.map((c, i) => [c.id, i]));
+
+export interface AccountSummary {
+  account: string;
+  count: number;
+  /** Entradas e saídas que contam (sem transferências entre contas nem pagamento de fatura) */
+  income: number;
+  expense: number;
+  first: string;
+  last: string;
+  /** Meses (AAAA-MM) entre o primeiro lançamento desta conta e o último mês importado em geral, sem nenhum lançamento desta conta */
+  missing: string[];
+}
+
+/** Um resumo por banco/cartão: quanto entra e sai em cada um e quais meses ficaram sem importar. */
+export function accountSummary(txs: Transaction[]): AccountSummary[] {
+  const all = monthsIn(txs);
+  const lastMonth = all[all.length - 1] ?? '';
+  const map = new Map<string, { txs: Transaction[] }>();
+  for (const t of txs) {
+    const key = t.account || 'Sem conta';
+    (map.get(key) ?? map.set(key, { txs: [] }).get(key)!).txs.push(t);
+  }
+  return Array.from(map, ([account, { txs: list }]) => {
+    const dates = list.map(t => t.date).sort();
+    const own = new Set(list.map(month));
+    const firstMonth = dates[0].slice(0, 7);
+    let income = 0;
+    let expense = 0;
+    for (const t of list) {
+      if (!counts(t)) continue;
+      if (t.amount > 0) income += t.amount;
+      else expense += -t.amount;
+    }
+    return {
+      account,
+      count: list.length,
+      income: round2(income),
+      expense: round2(expense),
+      first: dates[0],
+      last: dates[dates.length - 1],
+      missing: all.filter(m => m >= firstMonth && m <= lastMonth && !own.has(m)),
+    };
+  }).sort((a, b) => b.expense + b.income - (a.expense + a.income));
+}

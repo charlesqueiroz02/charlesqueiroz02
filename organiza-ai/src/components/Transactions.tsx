@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { daysSince, markBackedUp, persistenceStatus, saveBackup, useBackupState, type Persistence } from '../lib/backup';
 import { Download, Plus, Search, Trash2, Upload } from 'lucide-react';
 import { CATEGORIES, categoryLabel, isCategoryId, type CategoryId } from '../lib/categories';
 import { guessCategory } from '../lib/categorize';
@@ -15,6 +16,8 @@ export function Transactions() {
   const [q, setQ] = useState('');
   const [month, setMonth] = useState('all');
   const [cat, setCat] = useState<'all' | CategoryId>('all');
+  const [account, setAccount] = useState('all');
+  const accounts = useMemo(() => Array.from(new Set(data.transactions.map(t => t.account))).sort((a, b) => a.localeCompare(b, 'pt-BR')), [data.transactions]);
   const [limit, setLimit] = useState(PAGE);
   const [learnedMsg, setLearnedMsg] = useState('');
   const months = useMemo(() => monthsIn(data.transactions).reverse(), [data.transactions]);
@@ -22,9 +25,9 @@ export function Transactions() {
   const list = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return data.transactions
-      .filter(t => (month === 'all' || t.date.startsWith(month)) && (cat === 'all' || t.category === cat) && (!needle || t.description.toLowerCase().includes(needle)))
+      .filter(t => (month === 'all' || t.date.startsWith(month)) && (cat === 'all' || t.category === cat) && (account === 'all' || t.account === account) && (!needle || t.description.toLowerCase().includes(needle)))
       .sort((a, b) => b.date.localeCompare(a.date));
-  }, [data.transactions, q, month, cat]);
+  }, [data.transactions, q, month, cat, account]);
 
   const total = list.reduce((s, t) => s + t.amount, 0);
 
@@ -39,7 +42,7 @@ export function Transactions() {
       <h1 className="font-display text-[26px] text-ink">Lançamentos</h1>
 
       <Card>
-        <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto_auto]">
           <label className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
             <input className={`${inputCls} pl-9`} placeholder="Buscar descrição" value={q} onChange={e => setQ(e.target.value)} aria-label="Buscar descrição" />
@@ -52,6 +55,12 @@ export function Transactions() {
             <option value="all">Todas as categorias</option>
             {CATEGORIES.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
           </select>
+          {accounts.length > 1 && (
+            <select className={inputCls} value={account} onChange={e => setAccount(e.target.value)} aria-label="Banco ou cartão">
+              <option value="all">Todos os bancos e cartões</option>
+              {accounts.map(a => <option key={a} value={a}>{a}</option>)}
+            </select>
+          )}
         </div>
         <p className="mt-3 text-[13px] text-muted">
           {list.length} lançamentos · saldo do filtro <b className={total >= 0 ? 'text-good' : 'text-bad'}>{brl(total)}</b>
@@ -141,7 +150,14 @@ function DataTools() {
   const input = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<{ tone: 'good' | 'bad'; text: string } | null>(null);
 
-  const exportJson = () => download(`organiza-ai-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 2), 'application/json');
+  const backup = useBackupState();
+  const [persist, setPersist] = useState<Persistence | null>(null);
+  useEffect(() => { persistenceStatus().then(setPersist); }, [data]);
+  const exportJson = async () => {
+    const r = await saveBackup(data);
+    if (r !== 'cancelado') setMsg({ tone: 'good', text: r === 'compartilhado' ? 'Backup enviado. Guarde no Drive ou no seu e-mail.' : 'Backup baixado (pasta Downloads). Guarde uma cópia no Drive ou no e-mail.' });
+  };
+  const ago = daysSince(backup.backupAt);
   const exportCsv = () => {
     const head = 'data;descricao;categoria;valor;conta;parcela';
     const lines = data.transactions.map(t => [t.date, `"${t.description.replace(/"/g, '""')}"`, categoryLabel(t.category), t.amount.toFixed(2).replace('.', ','), `"${t.account}"`, t.installment ?? ''].join(';'));
@@ -153,6 +169,8 @@ function DataTools() {
       if (!Array.isArray(d.transactions) || !d.settings) throw new Error();
       dispatch({ type: 'replaceAll', data: { version: 1, transactions: d.transactions, goals: d.goals ?? [], settings: d.settings, rules: d.rules ?? [], connections: Array.isArray(d.connections) ? d.connections : data.connections } });
       setMsg({ tone: 'good', text: `Backup restaurado: ${d.transactions.length} lançamentos.` });
+      // O que acabou de ser restaurado já está num arquivo de backup
+      setTimeout(() => markBackedUp(), 100);
     } catch {
       setMsg({ tone: 'bad', text: 'Arquivo de backup inválido.' });
     }
@@ -170,6 +188,22 @@ function DataTools() {
         <input ref={input} type="file" accept=".json,application/json" hidden onChange={e => { const f = e.target.files?.[0]; if (f) importJson(f); e.target.value = ''; }} />
       </div>
       {msg && <div className="mt-3"><Note tone={msg.tone}>{msg.text}</Note></div>}
+      <ul className="mt-3 space-y-1 text-[12.5px] text-muted">
+        <li>
+          Último backup:{' '}
+          <b className={ago === null || ago >= 7 ? 'text-warn' : 'text-good'}>
+            {ago === null ? 'nunca' : ago === 0 ? 'hoje' : ago === 1 ? 'ontem' : `há ${ago} dias`}
+          </b>
+          {backup.changedAt > backup.backupAt && ago !== null && ' (houve mudanças depois dele)'}
+        </li>
+        {persist && persist !== 'indisponivel' && (
+          <li>
+            Proteção contra limpeza automática:{' '}
+            {persist === 'ativa' ? <b className="text-good">ativa</b> : <><b className="text-warn">não concedida</b> pelo navegador. Instalar o app costuma ativá-la.</>}
+            {' '}Limpar os dados do navegador manualmente ainda apaga tudo.
+          </li>
+        )}
+      </ul>
       {data.rules.length > 0 && <p className="mt-3 text-[12.5px] text-muted">O app já aprendeu {data.rules.length} {data.rules.length === 1 ? 'regra' : 'regras'} de categoria com as suas correções.</p>}
     </Card>
   );
