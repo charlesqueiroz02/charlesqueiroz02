@@ -26,11 +26,13 @@ import { rateLimit } from './security.js';
  */
 
 const BASE = 'https://api.pluggy.ai';
-const clientId = (process.env.PLUGGY_CLIENT_ID ?? '').trim();
-const clientSecret = (process.env.PLUGGY_CLIENT_SECRET ?? '').trim();
+/** Valor da variável sem espaços nem aspas (é comum colar "valor" com as aspas do .env.example). */
+export const envValue = (v: string | undefined) => String(v ?? '').trim().replace(/^(['"])(.*)\1$/s, '$2').trim();
+const clientId = envValue(process.env.PLUGGY_CLIENT_ID);
+const clientSecret = envValue(process.env.PLUGGY_CLIENT_SECRET);
 export const openFinanceEnabled = !!(clientId && clientSecret);
 /** Mostra os bancos de teste da Pluggy ("Pluggy Bank"). Útil enquanto a conta está em modo de teste. */
-export const openFinanceSandbox = /^(1|true|sim|yes)$/i.test((process.env.PLUGGY_INCLUDE_SANDBOX ?? '').trim());
+export const openFinanceSandbox = /^(1|true|sim|yes|verdadeiro)$/i.test(envValue(process.env.PLUGGY_INCLUDE_SANDBOX));
 
 class PluggyError extends Error {
   constructor(public status: number, message: string) {
@@ -114,6 +116,16 @@ export function registerOpenFinance(app: Express) {
   app.use('/api/openfinance', (_req, res, next) => {
     if (!openFinanceEnabled) return res.status(503).json({ error: 'O Open Finance ainda não foi configurado neste servidor (faltam PLUGGY_CLIENT_ID e PLUGGY_CLIENT_SECRET).' });
     next();
+  });
+
+  /** Confere se a Pluggy aceita as credenciais do servidor (não devolve nenhuma delas). */
+  app.get('/api/openfinance/check', async (_req: Request, res: Response) => {
+    try {
+      await apiKey();
+      res.json({ ok: true, sandbox: openFinanceSandbox });
+    } catch (err) {
+      fail(res, err, '/api/openfinance/check');
+    }
   });
 
   /** Token de curta duração para abrir o widget. Com itemId, abre no modo "atualizar/reautorizar". */
