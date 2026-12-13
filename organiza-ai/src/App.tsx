@@ -176,7 +176,7 @@ class ScreenBoundary extends Component<{ children: ReactNode }, { failed: boolea
       <div className="mx-auto max-w-md py-16 text-center">
         <p className="text-[16px] font-semibold">Não foi possível abrir esta tela.</p>
         <p className="mt-1 text-[14px] text-muted">{navigator.onLine ? 'Algo deu errado.' : 'Você está sem internet e esta parte ainda não foi salva no aparelho.'}</p>
-        <button type="button" onClick={() => window.location.reload()} className="mt-4 min-h-10 rounded-xl bg-brand px-4 text-[14px] font-semibold text-on-brand">Tentar de novo</button>
+        <button type="button" onClick={() => window.location.reload()} className="mt-4 min-h-10 rounded-xl bg-primary px-4 text-[14px] font-semibold text-on-primary">Tentar de novo</button>
       </div>
     );
   }

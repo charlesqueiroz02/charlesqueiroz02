@@ -77,5 +77,5 @@ api/index.ts      # a mesma API como função da Vercel
 | Palavras que categorizam automaticamente | `src/lib/categorize.ts` |
 | Percentuais dos métodos ou o limite de corte por categoria | `src/lib/methods.ts` |
 | Instruções da IA para ler extratos | `server/api.ts` → `extractPrompt` |
-| Cores (claro e escuro) | `src/index.css` e `src/lib/chartTheme.ts` |
+| Cores (claro e escuro) | `src/index.css` e `src/lib/chartTheme.ts`. A paleta segue a skill UI UX Pro Max, perfil *Personal Finance Tracker* (azul de confiança + verde de lucro), com ajustes de contraste anotados no CSS |
 | Instalação, offline e atualização | `public/manifest.webmanifest`, `public/sw.js` e `src/lib/pwa.ts` |

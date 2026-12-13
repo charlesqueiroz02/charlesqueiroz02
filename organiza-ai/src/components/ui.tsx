@@ -31,7 +31,7 @@ export function Stat({ label, value, hint, tone = 'neutral' }: { label: string; 
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-brand text-on-brand hover:bg-brand-dark disabled:opacity-50',
+  primary: 'bg-primary text-on-primary hover:bg-primary-hover disabled:opacity-50',
   secondary: 'border border-line bg-card text-ink hover:bg-paper disabled:opacity-50',
   ghost: 'text-brand hover:bg-brand-soft disabled:opacity-50',
   danger: 'border border-line bg-card text-bad hover:bg-bad-soft',

@@ -1,27 +1,31 @@
 import { useResolvedTheme } from './theme.js';
 
 /**
- * Cores dos gráficos nos dois temas. Paleta categórica validada para daltonismo
- * (ordem fixa: não reordene). No escuro, os mesmos tons ajustados para fundo escuro.
- * As cores 2 e 3 têm contraste baixo sobre o branco: por isso todo gráfico mostra
- * os valores em legenda, rótulo ou tabela, nunca só pela cor.
+ * Cores dos gráficos nos dois temas, alinhadas à skill UI UX Pro Max
+ * ("Personal Finance Tracker": azul de confiança, verde de lucro e cores de destaque):
+ * 1 azul (receitas, essenciais) · 2 laranja (despesas, estilo de vida) · 3 verde (futuro).
+ * Paleta categórica validada para daltonismo e contraste nos dois temas (ordem fixa:
+ * não reordene). O laranja escuro (#EA580C) foi escolhido porque o #F97316 fica claro
+ * demais no fundo escuro.
+ * Mesmo com contraste ≥ 3:1, todo gráfico mostra os valores em legenda, rótulo ou
+ * tabela: a informação nunca depende só da cor.
  */
 export const CHART = {
   light: {
-    series: ['#257de0', '#f47230', '#00b894'],
-    ink: '#1d2a2f',
-    muted: '#5d6a70',
-    grid: '#ebe8e0',
+    series: ['#2563EB', '#EA580C', '#059669'],
+    ink: '#0f172a',
+    muted: '#475569',
+    grid: '#e2e8f0',
     surface: '#ffffff',
-    cursor: 'rgba(29,42,47,0.06)',
+    cursor: 'rgba(15,23,42,0.05)',
   },
   dark: {
-    series: ['#338ced', '#e76624', '#00a888'],
-    ink: '#e6ece9',
-    muted: '#9aa8a3',
-    grid: '#26312d',
-    surface: '#18221f',
-    cursor: 'rgba(230,236,233,0.06)',
+    series: ['#3B82F6', '#EA580C', '#10B981'],
+    ink: '#f8fafc',
+    muted: '#94a3b8',
+    grid: '#26304a',
+    surface: '#192134',
+    cursor: 'rgba(248,250,252,0.06)',
   },
 } as const;
 

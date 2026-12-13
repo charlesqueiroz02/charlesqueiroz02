@@ -1,31 +1,41 @@
 @import "tailwindcss";
 
 /*
- * Paleta do Organiza AI
- * paper = fundo · ink = texto · muted = texto secundário · line = bordas
- * brand = verde-petróleo da marca · good/bad/warn = estados (sempre com ícone ou texto)
- * Cores dos gráficos: src/lib/chartTheme.ts
+ * Paleta do Organiza AI — skill UI UX Pro Max, perfil "Personal Finance Tracker" (nº 91):
+ * "Trust blue + profit green", com azul calmo, verde de sucesso e vermelho de alerta.
+ *   Primary #1E40AF · Secondary #3B82F6 · Accent #059669 · Destructive #DC2626
+ *   Background #0F172A · Card #192134 · Muted #94A3B8 · Border rgba(255,255,255,.08)
+ * A skill define só o tema escuro (estilo principal: Dark Mode) e pede seletor de tema
+ * quando houver modo claro, sem fundo branco puro. O tema claro usa os mesmos tons.
+ * Ajustes para contraste WCAG AA (texto ≥ 4,5:1), marcados com "ajustado":
+ *   escuro: azul de texto #60A5FA, verde #10B981, vermelho #F87171
+ *   claro:  verde #047857
+ *
+ * paper = fundo · card = cartões · ink = texto · muted = texto secundário · line = bordas
+ * primary = botão principal · brand = links, ícones e barras de progresso
+ * good/bad/warn = estados (sempre com ícone ou texto) · Gráficos: src/lib/chartTheme.ts
  */
 @theme {
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-display: "Newsreader", Georgia, serif;
 
-  --color-paper: #f6f4ef;
+  --color-paper: #f8fafc;        /* não é branco puro (anti-padrão da skill) */
   --color-card: #ffffff;
-  --color-ink: #1d2a2f;
-  --color-muted: #5d6a70;
-  --color-line: #e4e1d8;
-  --color-brand: #1f6f5c;
-  --color-brand-dark: #165244;
-  --color-brand-soft: #e3efe9;
-  /* texto sobre fundo brand (botão principal) */
-  --color-on-brand: #ffffff;
-  --color-good: #1d7a3a;
-  --color-good-soft: #e5f3e8;
-  --color-bad: #b4352f;
-  --color-bad-soft: #fbe9e7;
-  --color-warn: #9a5b00;
-  --color-warn-soft: #fdf1dc;
+  --color-ink: #0f172a;
+  --color-muted: #475569;
+  --color-line: #e2e8f0;
+  --color-primary: #1e40af;      /* Primary da skill */
+  --color-primary-hover: #1e3a8a;
+  --color-on-primary: #ffffff;
+  --color-brand: #1e40af;
+  --color-brand-dark: #1e3a8a;
+  --color-brand-soft: #dbeafe;
+  --color-good: #047857;         /* Accent #059669 ajustado (3,8 → 5,5:1) */
+  --color-good-soft: #ecfdf5;
+  --color-bad: #dc2626;          /* Destructive da skill */
+  --color-bad-soft: #fef2f2;
+  --color-warn: #b45309;
+  --color-warn-soft: #fffbeb;
 }
 
 /*
@@ -35,21 +45,23 @@
  */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-paper: #111917;
-  --color-card: #18221f;
-  --color-ink: #e6ece9;
-  --color-muted: #9aa8a3;
-  --color-line: #2a3632;
-  --color-brand: #4fb896;
-  --color-brand-dark: #7fd3b4;
-  --color-brand-soft: #1b352d;
-  --color-on-brand: #0c1512;
-  --color-good: #6fd08a;
-  --color-good-soft: #16301f;
-  --color-bad: #f2918a;
-  --color-bad-soft: #3a1f1d;
-  --color-warn: #f2bd62;
-  --color-warn-soft: #342914;
+  --color-paper: #0f172a;        /* Background da skill */
+  --color-card: #192134;         /* Card da skill */
+  --color-ink: #f8fafc;
+  --color-muted: #94a3b8;        /* Muted Foreground da skill */
+  --color-line: rgb(255 255 255 / 0.08); /* Border da skill */
+  --color-primary: #1e40af;      /* Primary + On Primary da skill (8,7:1) */
+  --color-primary-hover: #2563eb;
+  --color-on-primary: #ffffff;
+  --color-brand: #60a5fa;        /* Secondary #3B82F6 ajustado para texto (4,4 → 6,3:1) */
+  --color-brand-dark: #93c5fd;
+  --color-brand-soft: #1e2b4d;
+  --color-good: #10b981;         /* Accent #059669 ajustado (4,3 → 6,3:1) */
+  --color-good-soft: #0f2a2a;
+  --color-bad: #f87171;          /* Destructive #DC2626 ajustado (3,3 → 5,8:1) */
+  --color-bad-soft: #3a1c26;
+  --color-warn: #f59e0b;
+  --color-warn-soft: #33270f;
 }
 :root[data-theme="light"] { color-scheme: light; }
 

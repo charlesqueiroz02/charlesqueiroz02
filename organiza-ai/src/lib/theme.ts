@@ -9,7 +9,7 @@ export type ThemeMode = 'auto' | 'light' | 'dark';
 export type Resolved = 'light' | 'dark';
 
 const KEY = 'organiza-ai:tema';
-const BAR = { light: '#f6f4ef', dark: '#111917' };
+const BAR = { light: '#f8fafc', dark: '#0f172a' };
 const media = () => (typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null);
 
 export function readThemeMode(): ThemeMode {
