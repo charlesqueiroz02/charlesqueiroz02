@@ -1,5 +1,7 @@
 # Melhorias sugeridas para o Organiza AI
 
+> Feito na versão 1.5: **assistente de conversa** que consulta e altera o app (metas, lançamentos, orçamento, telas), sempre com confirmação.
+>
 > Feito na versão 1.4: filtro e resumo por banco/cartão com aviso de meses faltando; lembrete de backup; armazenamento persistente.
 >
 > Feito na versão 1.3: **Open Finance** pela Pluggy (conectar banco, sincronizar, reautorizar, desconectar).
@@ -21,7 +23,7 @@ Ordenadas por impacto. Os itens com **(rápido)** levam menos de um dia.
 - **Alertas de envelope**: avisar quando uma categoria chegar a 80% do limite.
 - **Simulador "e se"**: "se eu cortar R$ 200 de delivery, quando chego na viagem?".
 - **Plano para sair das dívidas**: métodos bola de neve e avalanche, informando saldo e juros de cada dívida.
-- **Chat contínuo com o organizador**, com histórico da conversa.
+- **Assistente, próximos passos**: falar por voz; mandar foto do extrato direto na conversa; desfazer a última alteração confirmada.
 
 ## 3. Conta e sincronização
 - **Login e nuvem opcionais** (ex.: Supabase com criptografia) para usar no celular e no computador. Hoje os dados ficam só no navegador, e o backup em JSON é manual.

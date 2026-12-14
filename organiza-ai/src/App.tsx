@@ -2,6 +2,7 @@ import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from '
 import { Download, LayoutDashboard, ListChecks, Loader2, Monitor, Moon, PiggyBank, RefreshCw, Share, Sparkles, Sun, Target, Upload, X, type LucideIcon } from 'lucide-react';
 import { Dashboard } from './components/Dashboard';
 import { Importer } from './components/Importer';
+import { Assistant } from './components/Assistant';
 import { useThemeMode, type ThemeMode } from './lib/theme';
 import { applyUpdate, promptInstall, usePwa } from './lib/pwa';
 import { daysSince, needsBackup, saveBackup, snoozeReminder, useBackupState } from './lib/backup';
@@ -127,6 +128,8 @@ export default function App() {
         </Suspense>
         </ScreenBoundary>
       </main>
+
+      <Assistant tab={tab} go={go} />
 
       {/* Barra inferior no celular e no tablet */}
       <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Telas">

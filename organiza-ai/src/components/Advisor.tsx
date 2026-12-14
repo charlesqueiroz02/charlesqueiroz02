@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, Bot, Loader2, Plus, Sparkles } from 'lucide-react';
+import { ArrowRight, Bot, Loader2, MessageCircle, Plus, Sparkles } from 'lucide-react';
+import { openAssistant } from './Assistant';
 import { advisorPayload, buildAdvisorInput, fallbackPlan } from '../lib/advisor';
 import { AI_REASON_TEXT, type AiReason } from '../lib/aiStatus';
 import { brl0, currentMonth, uid } from '../lib/format';
@@ -58,7 +59,17 @@ export function Advisor() {
     return (
       <div className="space-y-4">
         <h1 className="font-display text-[26px] text-ink">Organizador IA</h1>
-        <Note>Importe pelo menos um extrato ou fatura para o organizador montar seu plano.</Note>
+      <Card>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary"><MessageCircle className="h-5 w-5" /></span>
+          <div className="min-w-0 flex-1 basis-56">
+            <p className="text-[14.5px] font-semibold text-ink">Converse com o assistente</p>
+            <p className="text-[13px] text-muted">Pergunte qualquer coisa sobre suas finanças e peça mudanças: criar metas, lançar gastos, corrigir categorias, ajustar o orçamento. Ele pede sua confirmação antes de alterar.</p>
+          </div>
+          <Button onClick={() => openAssistant()}><MessageCircle className="h-4 w-4" />Abrir conversa</Button>
+        </div>
+      </Card>
+        <Note>Importe pelo menos um extrato ou fatura para o organizador montar seu plano completo.</Note>
       </div>
     );
   }
@@ -68,6 +79,17 @@ export function Advisor() {
       <h1 className="font-display text-[26px] text-ink">Organizador IA</h1>
 
       <Card>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary"><MessageCircle className="h-5 w-5" /></span>
+          <div className="min-w-0 flex-1 basis-56">
+            <p className="text-[14.5px] font-semibold text-ink">Converse com o assistente</p>
+            <p className="text-[13px] text-muted">Pergunte qualquer coisa sobre suas finanças e peça mudanças: criar metas, lançar gastos, corrigir categorias, ajustar o orçamento. Ele pede sua confirmação antes de alterar.</p>
+          </div>
+          <Button onClick={() => openAssistant()}><MessageCircle className="h-4 w-4" />Abrir conversa</Button>
+        </div>
+      </Card>
+
+      <Card title="Plano completo" subtitle="Diagnóstico, realocações, objetivos e próximos passos de uma vez">
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand"><Bot className="h-5 w-5" /></span>
           <div className="min-w-0 flex-1">

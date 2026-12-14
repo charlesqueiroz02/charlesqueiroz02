@@ -6,12 +6,14 @@ import { sanitize, type RawTx } from '../src/lib/transactions.js';
 import { cleanApiKey, classifyAiError, redactSecrets, suggestedModel, type AiReason } from '../src/lib/aiStatus.js';
 import { rateLimit, securityHeaders, cleanText } from './security.js';
 import { openFinanceEnabled, openFinanceSandbox, registerOpenFinance } from './openfinance.js';
+import { cleanContents, cleanModelParts, FUNCTION_DECLARATIONS } from './chat.js';
+import { assistantSystemPrompt } from '../src/lib/assistantTools.js';
 
 dotenv.config();
 
 export const IS_SERVERLESS = !!(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
 // Ler um extrato longo pode levar mais tempo; o vercel.json libera até 60 s para a função.
-const T = IS_SERVERLESS ? { extract: 52_000, advisor: 25_000 } : { extract: 90_000, advisor: 40_000 };
+const T = IS_SERVERLESS ? { extract: 52_000, advisor: 25_000, chat: 40_000 } : { extract: 90_000, advisor: 40_000, chat: 60_000 };
 
 /** Tamanho máximo do arquivo (a Vercel aceita no máximo 4,5 MB por requisição; em base64 o arquivo cresce ~33%). */
 export const MAX_FILE_BYTES = 3 * 1024 * 1024;
@@ -34,8 +36,10 @@ app.use((req, _res, next) => {
 
 app.use('/api', securityHeaders);
 app.use('/api/extract', express.json({ limit: '4.4mb' }));
+app.use('/api/chat', express.json({ limit: '300kb' }));
 app.use('/api', express.json({ limit: '64kb' }));
 app.use('/api/extract', rateLimit({ windowMs: 10 * 60_000, max: 20, message: 'Muitos arquivos em pouco tempo. Aguarde alguns minutos e tente de novo.' }));
+app.use('/api/chat', rateLimit({ windowMs: 10 * 60_000, max: 60, message: 'Muitas mensagens em pouco tempo. Aguarde alguns minutos.' }));
 app.use('/api/advisor', rateLimit({ windowMs: 10 * 60_000, max: 15, message: 'Limite de consultas ao organizador atingido. Tente em alguns minutos.' }));
 
 const apiKey = cleanApiKey(process.env.GEMINI_API_KEY);
@@ -65,12 +69,21 @@ export function thinkingFor(model: string) {
  * Chama o Gemini pedindo JSON no formato do schema. Tenta modelos reservas se o
  * configurado não existir para a chave. Nunca devolve a chave em mensagens de erro.
  */
-async function askGemini(contents: Contents, schema: object, timeoutMs: number, temperature = 0.1) {
-  if (!apiKey) return { ok: false as const, reason: 'sem_chave' as AiReason, detail: '', model: GEMINI_MODEL };
+type GenConfig = NonNullable<Parameters<typeof ai.models.generateContent>[0]['config']>;
+type GenResponse = Awaited<ReturnType<typeof ai.models.generateContent>>;
+type GenResult = { ok: boolean; response?: GenResponse; reason?: AiReason; detail?: string; model: string };
+
+/**
+ * Chama o Gemini com modelos reserva: troca de modelo se o configurado não existir,
+ * estiver lento ou sobrecarregado. `prefer` põe um modelo na frente (o chat mantém o mesmo
+ * modelo durante a conversa). Nunca devolve a chave em mensagens de erro.
+ */
+async function callGemini(contents: Contents, config: GenConfig, timeoutMs: number, prefer?: string): Promise<GenResult> {
+  if (!apiKey) return { ok: false, reason: 'sem_chave', detail: '', model: GEMINI_MODEL };
   const now = Date.now();
   const isSlow = (m: string) => (slowUntil.get(m) ?? 0) > now;
-  const models = Array.from(new Set([workingModel, GEMINI_MODEL, ...FALLBACK_MODELS].filter(Boolean) as string[]))
-    .sort((a, b) => Number(isSlow(a)) - Number(isSlow(b)));
+  const models = Array.from(new Set([prefer, workingModel, GEMINI_MODEL, ...FALLBACK_MODELS].filter(Boolean) as string[]))
+    .sort((a, b) => (a === prefer ? -1 : b === prefer ? 1 : Number(isSlow(a)) - Number(isSlow(b))));
   let retriedBusy = false;
   const deadline = Date.now() + timeoutMs;
   let reason: AiReason = 'outro';
@@ -86,28 +99,11 @@ async function askGemini(contents: Contents, schema: object, timeoutMs: number, 
       const left = Math.max(2000, i < models.length - 1 && remaining > 30_000 ? Math.round(remaining * 0.6) : remaining);
       const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('Timeout waiting for model response')), left); });
       const response = await Promise.race([
-        ai.models.generateContent({
-          model,
-          contents,
-          config: { responseMimeType: 'application/json', responseJsonSchema: schema, temperature, maxOutputTokens: 32_768, thinkingConfig: plainConfig.has(model) ? undefined : thinkingFor(model) },
-        }),
+        ai.models.generateContent({ model, contents, config: { ...config, thinkingConfig: plainConfig.has(model) ? undefined : thinkingFor(model) } }),
         timeout,
       ]);
-      const text = (response?.text || '').trim();
-      if (!text) {
-        reason = response?.promptFeedback?.blockReason ? 'bloqueado' : 'vazio';
-        detail = String(response?.candidates?.[0]?.finishReason || '');
-        break;
-      }
-      try {
-        const data = JSON.parse(text);
-        workingModel = model;
-        return { ok: true as const, data, model };
-      } catch {
-        reason = 'vazio';
-        detail = response?.candidates?.[0]?.finishReason === 'MAX_TOKENS' ? 'Arquivo longo demais para uma leitura: envie menos páginas por vez.' : 'A IA devolveu um formato inválido.';
-        break;
-      }
+      workingModel = model;
+      return { ok: true, response, model };
     } catch (err: any) {
       const msg = String(err?.message || err || '');
       reason = classifyAiError(msg, Number(err?.status) || undefined);
@@ -119,7 +115,7 @@ async function askGemini(contents: Contents, schema: object, timeoutMs: number, 
         i--;
         continue;
       }
-      // Modelo inexistente ou lento demais: tenta o próximo, se ainda houver tempo
+      // Modelo lento demais: tenta o próximo, se ainda houver tempo
       if (reason === 'tempo') slowUntil.set(model, Date.now() + 10 * 60_000);
       if (reason === 'tempo' && deadline - Date.now() > 12_000) {
         if (workingModel === model) workingModel = null;
@@ -143,7 +139,26 @@ async function askGemini(contents: Contents, schema: object, timeoutMs: number, 
       clearTimeout(timer);
     }
   }
-  return { ok: false as const, reason, detail, model };
+  return { ok: false, reason, detail, model };
+}
+
+/** Pede JSON no formato do schema (leitura de extratos e plano do organizador). */
+type AskResult = { ok: boolean; data?: any; reason?: AiReason; detail?: string; model: string };
+
+async function askGemini(contents: Contents, schema: object, timeoutMs: number, temperature = 0.1): Promise<AskResult> {
+  const r = await callGemini(contents, { responseMimeType: 'application/json', responseJsonSchema: schema, temperature, maxOutputTokens: 32_768 }, timeoutMs);
+  if (!r.ok) return { ok: false, reason: r.reason, detail: r.detail, model: r.model };
+  const { response, model } = r;
+  const text = (response?.text || '').trim();
+  if (!text) {
+    return { ok: false, reason: response?.promptFeedback?.blockReason ? 'bloqueado' : 'vazio', detail: String(response?.candidates?.[0]?.finishReason || ''), model };
+  }
+  try {
+    return { ok: true, data: JSON.parse(text), model };
+  } catch {
+    const detail = response?.candidates?.[0]?.finishReason === 'MAX_TOKENS' ? 'Arquivo longo demais para uma leitura: envie menos páginas por vez.' : 'A IA devolveu um formato inválido.';
+    return { ok: false, reason: 'vazio', detail, model };
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -309,6 +324,44 @@ ${JSON.stringify({ ...summary, pergunta: undefined }).slice(0, 12_000)}`;
   } catch (err) {
     console.error('Erro em /api/advisor:', err);
     return res.status(500).json({ error: 'Erro inesperado no organizador.' });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 3) Assistente (chat que consulta e gerencia o app)
+// As ferramentas rodam no aparelho; aqui só repassamos a conversa ao Gemini.
+// ---------------------------------------------------------------------------
+
+/** Data de hoje no horário de Brasília. */
+const todayBR = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+
+app.post('/api/chat', async (req: Request, res: Response) => {
+  try {
+    const { contents, error } = cleanContents(req.body?.contents);
+    if (error) return res.status(400).json({ error });
+    const contexto = cleanText(req.body?.context, 3000);
+    const prefer = typeof req.body?.model === 'string' && /^gemini-[\w.-]{1,40}$/.test(req.body.model) ? req.body.model : undefined;
+    const r = await callGemini(
+      contents,
+      {
+        systemInstruction: assistantSystemPrompt(todayBR(), contexto || 'Sem dados importados ainda.'),
+        tools: [{ functionDeclarations: FUNCTION_DECLARATIONS as any }],
+        temperature: 0.5,
+        maxOutputTokens: 4096,
+      },
+      T.chat,
+      prefer,
+    );
+    if (!r.ok) return res.status(r.reason === 'sem_chave' ? 503 : 502).json({ error: 'O assistente não respondeu.', aiStatus: { reason: r.reason, model: r.model, detail: r.detail } });
+    const parts = cleanModelParts(r.response?.candidates?.[0]?.content?.parts);
+    if (!parts.length) {
+      const blocked = r.response?.promptFeedback?.blockReason;
+      return res.status(502).json({ error: 'O assistente não respondeu.', aiStatus: { reason: blocked ? 'bloqueado' : 'vazio', model: r.model, detail: String(r.response?.candidates?.[0]?.finishReason || '') } });
+    }
+    res.json({ parts, model: r.model });
+  } catch (err) {
+    console.error('Erro em /api/chat:', err);
+    res.status(500).json({ error: 'Erro inesperado no assistente.' });
   }
 });
 

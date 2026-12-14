@@ -6,7 +6,8 @@ Você envia o **extrato do banco ou a fatura do cartão** (PDF, foto, CSV ou OFX
 2. compara seus gastos com o **método de organização** que você escolher;
 3. propõe **realocações** (de onde tirar, para onde mandar e quanto por mês);
 4. acompanha seus **objetivos** e sugere novos, começando pela reserva de emergência;
-5. mostra tudo em **gráficos**.
+5. mostra tudo em **gráficos**;
+6. tem um **assistente de conversa** que consulta e organiza o app por você (sempre pedindo sua confirmação antes de mudar algo).
 
 > Ferramenta educativa. Nada aqui é recomendação de investimento.
 
@@ -20,6 +21,20 @@ Você envia o **extrato do banco ou a fatura do cartão** (PDF, foto, CSV ou OFX
 | **Orçamento** | Métodos **50/30/20**, **70/20/10**, **Envelopes**, **Base zero** e **Pague-se primeiro**. Gráfico ideal x real e realocações calculadas |
 | **Objetivos** | Metas com prazo e prioridade: quanto guardar por mês, progresso e registro de aportes. Sugere a reserva de emergência (6× os gastos essenciais) |
 | **Organizador IA** | Diagnóstico, realocações, objetivos sugeridos, alertas e próximos passos. Aceita perguntas. Sem IA, usa um plano automático feito com as regras do app |
+
+## Assistente (conversa com a IA)
+
+O botão **Assistente** (canto inferior direito, em qualquer tela) abre uma conversa. Ele entende pedidos como:
+
+- *"Quanto gastei com iFood em novembro?"* → procura nos lançamentos e responde com os números;
+- *"Crie uma reserva de emergência de R$ 12 mil até dez/27"*, *"Registre um aporte de R$ 300 na viagem"*;
+- *"Mude a Netflix para Assinaturas"*, *"Apague os lançamentos repetidos do Uber de ontem"*, *"Anote R$ 45 de feira hoje"*;
+- *"Use o método 50/30/20"*, *"Limite delivery a R$ 300 por mês"*;
+- *"Abra a tela de orçamento"*.
+
+**Toda mudança aparece num cartão com Confirmar e Recusar.** Nada é alterado sem o seu toque. A conversa fica salva só neste aparelho (botão **Nova** apaga).
+
+Como funciona: o Gemini recebe a lista de ferramentas do app (`src/lib/assistantTools.ts`). As consultas rodam no próprio aparelho (`src/lib/assistant.ts`), e o resultado volta para a IA. As alterações são validadas e só aplicadas depois da confirmação.
 
 ## App instalável, tema escuro e celular
 
@@ -61,7 +76,8 @@ Bancos reais em produção dependem do plano contratado com a Pluggy.
 - No Open Finance, o servidor só repassa os lançamentos do banco para o aparelho. Nada fica salvo nele.
 - O service worker **nunca** guarda respostas da API: o cache offline tem só as telas do app.
 - O PDF ou a foto vai para o Gemini **apenas para leitura** e não fica salvo em lugar nenhum.
-- O Organizador IA recebe **somente totais por categoria**, as metas e os nomes dos estabelecimentos onde você mais gasta. Nunca recebe a lista de lançamentos.
+- O Organizador IA (plano completo) recebe **somente totais por categoria**, as metas e os nomes dos estabelecimentos onde você mais gasta.
+- O **Assistente** recebe um resumo curto e, quando precisa responder, os lançamentos que ele consultar (data, descrição, valor, categoria, conta; no máximo 40 por consulta). Nunca recebe senhas, e o servidor não guarda a conversa.
 
 ## Rodar localmente
 
@@ -95,10 +111,14 @@ src/lib/
   openfinanceClient.ts # widget, sincronização e remoção do que já foi importado
   sample.ts       # dados de exemplo
   backup.ts       # backup (compartilhar/baixar), lembrete e armazenamento persistente
+  assistantTools.ts # ferramentas e instruções do assistente (usado também pelo servidor)
+  assistant.ts    # executa consultas e prepara alterações (com validação)
+  chatEngine.ts   # conversa: histórico, chamadas ao /api/chat e confirmações
 src/components/   # uma tela por arquivo; gráficos em Charts.tsx
 src/store.tsx     # estado e gravação no aparelho
 server/api.ts     # /api/extract (leitura do arquivo) e /api/advisor (plano)
 server/openfinance.ts # /api/openfinance/* (token, sync, status, disconnect)
+server/chat.ts    # /api/chat: limpeza e limites da conversa enviada ao Gemini
 api/index.ts      # a mesma API como função da Vercel
 ```
 
@@ -108,6 +128,7 @@ api/index.ts      # a mesma API como função da Vercel
 | Palavras que categorizam automaticamente | `src/lib/categorize.ts` |
 | Percentuais dos métodos ou o limite de corte por categoria | `src/lib/methods.ts` |
 | Como categorias da Pluggy viram categorias do app | `src/lib/openfinance.ts` → `CATEGORY_MAP` |
+| O que o assistente pode fazer, ou as instruções dele | `src/lib/assistantTools.ts` (e `planChange` em `src/lib/assistant.ts`) |
 | Instruções da IA para ler extratos | `server/api.ts` → `extractPrompt` |
 | Cores (claro e escuro) | `src/index.css` e `src/lib/chartTheme.ts`. A paleta segue a skill UI UX Pro Max, perfil *Personal Finance Tracker* (azul de confiança + verde de lucro), com ajustes de contraste anotados no CSS |
 | Instalação, offline e atualização | `public/manifest.webmanifest`, `public/sw.js` e `src/lib/pwa.ts` |

@@ -6,7 +6,7 @@
  *   tela Importar com eles (ver share_target no manifest.webmanifest).
  * Ao publicar uma versão nova, aumente VERSION.
  */
-const VERSION = 'organiza-v1.4.0';
+const VERSION = 'organiza-v1.5.0';
 const SHELL = `${VERSION}-shell`;
 const SHARE = 'organiza-compartilhados';
 const PRECACHE = ['/', '/manifest.webmanifest', '/favicon.svg', '/icons/icon-192.png', '/icons/icon-512.png'];
