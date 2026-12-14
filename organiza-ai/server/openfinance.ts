@@ -41,23 +41,6 @@ class PluggyError extends Error {
 }
 
 let cachedKey: { value: string; until: number } | null = null;
-let lastAuthError: { status: number; message: string } | null = null;
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-/** Diz se cada variável parece certa, sem revelar o valor. */
-function envShape() {
-  const sandboxRaw = envValue(process.env.PLUGGY_INCLUDE_SANDBOX);
-  return {
-    clientIdFormatoUuid: UUID_RE.test(clientId),
-    clientIdTamanho: clientId.length,
-    clientSecretFormatoUuid: UUID_RE.test(clientSecret),
-    clientSecretTamanho: clientSecret.length,
-    idIgualSegredo: !!clientId && clientId === clientSecret,
-    sandboxPreenchido: sandboxRaw.length > 0,
-    sandboxReconhecido: openFinanceSandbox,
-    sandboxTamanho: sandboxRaw.length,
-  };
-}
 
 /** A chave de API da Pluggy vale 2 h; renovamos com folga. */
 async function apiKey(): Promise<string> {
@@ -71,11 +54,10 @@ async function apiKey(): Promise<string> {
   if (!res.ok) {
     // A mensagem da Pluggy não contém as credenciais; só o motivo da recusa
     const body = (await res.json().catch(() => ({}))) as { message?: string; code?: number };
-    lastAuthError = { status: res.status, message: String(body?.message ?? '').slice(0, 160) };
-    console.log(`Pluggy recusou /auth: HTTP ${res.status} ${lastAuthError.message}`);
+    // Só nos registros da Vercel (privados), para diagnóstico
+    console.log(`Pluggy recusou /auth: HTTP ${res.status} ${String(body?.message ?? '').slice(0, 160)}`);
     throw new PluggyError(res.status === 401 || res.status === 403 ? 502 : 503, 'Credenciais da Pluggy recusadas. Confira PLUGGY_CLIENT_ID e PLUGGY_CLIENT_SECRET.');
   }
-  lastAuthError = null;
   const data = (await res.json()) as { apiKey?: string };
   if (!data.apiKey) throw new PluggyError(503, 'A Pluggy não devolveu a chave de acesso.');
   cachedKey = { value: data.apiKey, until: Date.now() + 100 * 60_000 };
@@ -146,14 +128,9 @@ export function registerOpenFinance(app: Express) {
   app.get('/api/openfinance/check', async (_req: Request, res: Response) => {
     try {
       await apiKey();
-      res.json({ ok: true, sandbox: openFinanceSandbox, variaveis: envShape() });
+      res.json({ ok: true });
     } catch (err) {
-      res.status(err instanceof PluggyError ? err.status : 502).json({
-        ok: false,
-        error: err instanceof Error ? err.message : 'Falha ao falar com a Pluggy.',
-        pluggy: lastAuthError,
-        variaveis: envShape(),
-      });
+      res.status(err instanceof PluggyError ? err.status : 502).json({ ok: false, error: err instanceof Error ? err.message : 'Falha ao falar com a Pluggy.' });
     }
   });
 
