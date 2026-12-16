@@ -1,0 +1,15 @@
+Inteligência artificial é a área da computação que cria sistemas capazes de realizar tarefas que normalmente exigem inteligência humana, como entender a linguagem, reconhecer imagens, tomar decisões e aprender com a experiência.
+
+O aprendizado de máquina é uma parte da inteligência artificial. Em vez de programar cada regra à mão, o programador mostra muitos exemplos ao computador e ele descobre os padrões sozinho. Quanto mais exemplos bons, melhor o aprendizado.
+
+Uma rede neural é um modelo matemático inspirado no cérebro. Ela é formada por camadas de neurônios artificiais. Cada conexão tem um peso. Durante o treino, os pesos são ajustados aos poucos para diminuir o erro. Esse ajuste é feito com um método chamado retropropagação, junto com um otimizador como o Adam.
+
+O transformer é a arquitetura usada pelos grandes modelos de linguagem. Ele foi apresentado em 2017. A sua peça principal é a atenção, que permite a cada palavra olhar para as outras palavras do texto e decidir quais são importantes. Os modelos de linguagem modernos usam transformers com muitas camadas.
+
+Um modelo de linguagem aprende a prever o próximo pedaço de texto. Esses pedaços são chamados de tokens. Um token pode ser uma palavra inteira, uma parte de uma palavra ou um sinal de pontuação. O tokenizador é o programa que transforma o texto em tokens e os tokens de volta em texto.
+
+O tamanho de um modelo é medido pelo número de parâmetros. Modelos pequenos têm alguns milhões de parâmetros e podem ser treinados em um computador comum. Modelos grandes têm bilhões de parâmetros e precisam de muitas placas de vídeo. Um modelo maior, treinado com mais dados, costuma responder melhor.
+
+A memória de longo prazo de uma inteligência artificial pode ser feita com busca. Quando a pessoa faz uma pergunta, o sistema procura textos relevantes na memória e os coloca junto da pergunta. Essa técnica se chama geração aumentada por recuperação. Ela permite que o modelo use fatos novos sem precisar ser treinado de novo.
+
+O esquecimento catastrófico acontece quando uma rede neural aprende algo novo e esquece o que sabia antes. Uma forma de evitar isso é o replay: misturar exemplos antigos com os exemplos novos durante o treino.

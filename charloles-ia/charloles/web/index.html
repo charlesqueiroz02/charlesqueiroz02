@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Charloles IA</title>
+<style>
+  :root { --fundo:#f6f5f2; --cartao:#fff; --texto:#1d1d1f; --suave:#6b6b70; --borda:#e3e1dc;
+          --marca:#0f766e; --marca-claro:#e6f2f0; --usuario:#1d1d1f; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fundo:#141416; --cartao:#1e1e21; --texto:#ececee; --suave:#9a9aa2; --borda:#2e2e33;
+            --marca:#2dd4bf; --marca-claro:#16302d; --usuario:#ececee; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--fundo); color:var(--texto);
+         display:grid; grid-template-columns: 1fr 300px; height:100vh; }
+  main { display:flex; flex-direction:column; min-width:0; }
+  header { padding:16px 24px; border-bottom:1px solid var(--borda); display:flex; align-items:baseline; gap:12px; }
+  header h1 { margin:0; font-size:18px; }
+  header span { color:var(--suave); font-size:13px; }
+  #chat { flex:1; overflow-y:auto; padding:24px; display:flex; flex-direction:column; gap:16px; }
+  .msg { max-width:720px; }
+  .msg.usuario { align-self:flex-end; background:var(--usuario); color:var(--fundo); padding:10px 14px; border-radius:14px 14px 4px 14px; }
+  .msg.ia { align-self:flex-start; }
+  .msg.ia .texto { background:var(--cartao); border:1px solid var(--borda); padding:12px 14px; border-radius:14px 14px 14px 4px; white-space:pre-wrap; }
+  .meta { font-size:12px; color:var(--suave); margin-top:6px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .meta button { border:1px solid var(--borda); background:var(--cartao); color:var(--texto); border-radius:8px; padding:2px 8px; cursor:pointer; font-size:13px; }
+  .meta button.ativo { background:var(--marca-claro); border-color:var(--marca); }
+  form { display:flex; gap:8px; padding:16px 24px; border-top:1px solid var(--borda); }
+  textarea { flex:1; resize:none; border:1px solid var(--borda); border-radius:12px; padding:10px 12px; font:inherit; background:var(--cartao); color:var(--texto); }
+  button.primario { background:var(--marca); color:#fff; border:0; border-radius:12px; padding:0 18px; font-weight:600; cursor:pointer; }
+  aside { border-left:1px solid var(--borda); padding:16px; overflow-y:auto; background:var(--cartao); }
+  aside h2 { font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--suave); margin:20px 0 8px; }
+  aside h2:first-child { margin-top:0; }
+  .num { display:flex; justify-content:space-between; font-size:14px; padding:3px 0; }
+  .num b { font-variant-numeric: tabular-nums; }
+  aside textarea { width:100%; height:70px; }
+  aside button { width:100%; margin-top:6px; padding:8px; border-radius:10px; border:1px solid var(--borda); background:var(--fundo); color:var(--texto); cursor:pointer; font:inherit; font-size:14px; }
+  aside button.primario { background:var(--marca); color:#fff; border:0; padding:8px; }
+  .memoria { font-size:13px; padding:6px 0; border-bottom:1px solid var(--borda); display:flex; gap:6px; }
+  .memoria span { flex:1; }
+  .memoria a { color:var(--suave); cursor:pointer; text-decoration:none; }
+  #aviso { font-size:13px; color:var(--suave); min-height:20px; margin-top:6px; }
+  @media (max-width: 800px) { body { grid-template-columns:1fr; } aside { display:none; } }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Charloles IA</h1><span id="versao">carregando…</span></header>
+  <div id="chat"></div>
+  <form id="form">
+    <textarea id="entrada" rows="2" placeholder="Escreva sua mensagem… (Enter envia, Shift+Enter quebra linha)"></textarea>
+    <button class="primario" type="submit">Enviar</button>
+  </form>
+</main>
+<aside>
+  <h2>Estado do cérebro</h2>
+  <div id="estado"></div>
+  <h2>Ensinar um fato</h2>
+  <textarea id="fato" placeholder="Ex.: A empresa do Charles se chama Valorize."></textarea>
+  <button id="ensinar">Guardar na memória</button>
+  <h2>Aprendizado profundo</h2>
+  <button class="primario" id="dormir">Dormir e consolidar</button>
+  <div id="aviso"></div>
+  <h2>O que ela lembra</h2>
+  <div id="memorias"></div>
+</aside>
+<script>
+const sessao = "web-" + Math.random().toString(36).slice(2, 8);
+const chat = document.getElementById("chat");
+const chave = new URLSearchParams(location.search).get("chave");
+const cab = { "Content-Type": "application/json", ...(chave ? { Authorization: "Bearer " + chave } : {}) };
+const api = (rota, corpo, metodo) => fetch(rota, { method: metodo || (corpo ? "POST" : "GET"), headers: cab, body: corpo ? JSON.stringify(corpo) : undefined });
+
+function el(tag, classe, texto) { const e = document.createElement(tag); if (classe) e.className = classe; if (texto) e.textContent = texto; return e; }
+
+async function enviar(msg) {
+  chat.append(el("div", "msg usuario", msg));
+  const caixa = el("div", "msg ia"), texto = el("div", "texto", "…"), meta = el("div", "meta");
+  caixa.append(texto, meta); chat.append(caixa); chat.scrollTop = chat.scrollHeight;
+  const r = await api("/api/conversar/stream", { mensagem: msg, sessao });
+  const leitor = r.body.getReader(), dec = new TextDecoder();
+  let buffer = "", primeiro = true;
+  while (true) {
+    const { value, done } = await leitor.read(); if (done) break;
+    buffer += dec.decode(value, { stream: true });
+    const partes = buffer.split("\n\n"); buffer = partes.pop();
+    for (const p of partes) {
+      if (!p.startsWith("data: ")) continue;
+      const ev = JSON.parse(p.slice(6));
+      if (ev.fim) { montarMeta(meta, ev, texto); atualizar(); }
+      else if (ev.substituir !== undefined) { texto.textContent = ev.substituir; }
+      else { if (primeiro) { texto.textContent = ""; primeiro = false; } texto.textContent += ev.texto; }
+      chat.scrollTop = chat.scrollHeight;
+    }
+  }
+}
+
+function montarMeta(meta, ev, texto) {
+  const fonte = { modelo: "modelo", memoria: "memória", calculadora: "calculadora", data_hora: "relógio" }[ev.fonte] || ev.fonte;
+  meta.append(el("span", "", "#" + ev.id + " · " + fonte + (ev.memorias.length ? " · usou " + ev.memorias.length + " memória(s)" : "")));
+  const bom = el("button", "", "👍"), ruim = el("button", "", "👎"), corrigir = el("button", "", "Corrigir");
+  bom.onclick = async () => { await api("/api/avaliar", { id: ev.id, nota: 1 }); bom.classList.add("ativo"); ruim.classList.remove("ativo"); atualizar(); };
+  ruim.onclick = async () => { await api("/api/avaliar", { id: ev.id, nota: -1 }); ruim.classList.add("ativo"); bom.classList.remove("ativo"); atualizar(); };
+  corrigir.onclick = async () => {
+    const certo = prompt("Qual seria a resposta certa?", texto.textContent); if (!certo) return;
+    await api("/api/avaliar", { id: ev.id, nota: 1, correcao: certo });
+    texto.textContent = certo; corrigir.classList.add("ativo"); atualizar();
+  };
+  meta.append(bom, ruim, corrigir);
+}
+
+async function atualizar() {
+  const e = await (await api("/api/estado")).json();
+  document.getElementById("versao").textContent = `versão ${e.versao} · ${(e.parametros / 1e6).toFixed(1)}M parâmetros · ${e.dispositivo}`;
+  const linhas = [["Memórias", e.memorias], ["Conversas", e.interacoes], ["Aprovadas", e.aprovadas], ["Corrigidas", e.corrigidas],
+                  ["Para consolidar", e.pendentes_consolidar], ["Regenerações", e.regeneracoes_aceitas]];
+  const estado = document.getElementById("estado"); estado.replaceChildren();
+  for (const [k, v] of linhas) { const d = el("div", "num"); d.append(el("span", "", k), el("b", "", String(v))); estado.append(d); }
+  const mems = await (await api("/api/memorias?limite=30")).json();
+  const lista = document.getElementById("memorias"); lista.replaceChildren();
+  for (const m of mems) {
+    const d = el("div", "memoria"), x = el("a", "", "✕"); x.title = "Esquecer";
+    x.onclick = async () => { await api("/api/memorias/" + m.id, null, "DELETE"); atualizar(); };
+    d.append(el("span", "", m.texto), x); lista.append(d);
+  }
+}
+
+document.getElementById("form").onsubmit = e => { e.preventDefault(); const t = document.getElementById("entrada"); const m = t.value.trim(); if (m) { t.value = ""; enviar(m); } };
+document.getElementById("entrada").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); document.getElementById("form").requestSubmit(); } };
+document.getElementById("ensinar").onclick = async () => { const f = document.getElementById("fato"); if (!f.value.trim()) return; await api("/api/ensinar", { fato: f.value.trim() }); f.value = ""; atualizar(); };
+document.getElementById("dormir").onclick = async () => {
+  const aviso = document.getElementById("aviso"); aviso.textContent = "Dormindo e consolidando… isso pode levar alguns minutos.";
+  const r = await (await api("/api/dormir", {})).json();
+  aviso.textContent = r.status === "aceita" ? `Acordou na versão ${r.versao} (aprendeu ${r.exemplos} exemplos).`
+    : r.status === "rejeitada" ? "A nova versão piorou e foi descartada; a atual foi mantida."
+    : "Nada novo para consolidar. Aprove, corrija ou ensine algo primeiro.";
+  atualizar();
+};
+atualizar();
+</script>
+</body>
+</html>

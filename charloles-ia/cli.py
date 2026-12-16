@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""Linha de comando da Charloles IA.
+
+  python cli.py criar     [--textos dados/textos] [--conversas dados/conversas.jsonl] [--preset mini]
+  python cli.py conversar
+  python cli.py ensinar   "A capital do Brasil é Brasília."
+  python cli.py dormir
+  python cli.py estado
+  python cli.py reverter  v0002
+  python cli.py servir    [--porta 8000]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+
+from charloles.dados import ler_conversas, ler_textos
+
+
+def cmd_criar(a):
+    from charloles import Charloles
+
+    textos = ler_textos(a.textos)
+    conversas = ler_conversas(a.conversas)
+    if not textos and not conversas:
+        sys.exit(f"Nenhum dado encontrado em {a.textos} ou {a.conversas}")
+    print(f"{len(textos)} arquivo(s) de texto, {len(conversas)} conversa(s) de exemplo")
+    Charloles.criar(
+        a.cerebro, textos, conversas, preset=a.preset, tamanho_vocab=a.vocab,
+        passos_pretreino=a.passos, passos_chat=a.passos_chat, lote=a.lote,
+    )
+
+
+def cmd_conversar(a):
+    from charloles import Charloles
+
+    ia = Charloles(a.cerebro)
+    print(f"Charloles IA (versão {ia.versao}). Comandos: /bom, /ruim, /corrigir <texto>, "
+          "/ensinar <fato>, /dormir, /limpar, /sair\n")
+    ultimo = None
+    while True:
+        try:
+            msg = input("você › ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            break
+        if not msg:
+            continue
+        if msg == "/sair":
+            break
+        if msg == "/limpar":
+            ia.limpar_sessao()
+            print("(conversa reiniciada)")
+            continue
+        if msg in ("/bom", "/ruim") and ultimo:
+            ia.avaliar(ultimo, 1 if msg == "/bom" else -1)
+            print("(obrigada pelo retorno)")
+            continue
+        if msg.startswith("/corrigir ") and ultimo:
+            ia.avaliar(ultimo, 1, msg[len("/corrigir "):].strip())
+            print("(correção guardada; vou aprender quando dormir)")
+            continue
+        if msg.startswith("/ensinar "):
+            ia.ensinar(msg[len("/ensinar "):].strip())
+            print("(guardado na memória)")
+            continue
+        if msg == "/dormir":
+            print(json.dumps(ia.dormir(), ensure_ascii=False, indent=2))
+            continue
+        print("charloles › ", end="", flush=True)
+        for ev in ia.responder_stream(msg):
+            if ev.get("fim"):
+                ultimo = ev["id"]
+            elif "substituir" in ev:
+                print(f"\n  (checagem de fidelidade) {ev['substituir']}", end="")
+            else:
+                print(ev["texto"], end="", flush=True)
+        print()
+
+
+def cmd_ensinar(a):
+    from charloles import Charloles
+
+    ia = Charloles(a.cerebro)
+    print("guardado" if ia.ensinar(a.fato) else "já sabia disso")
+
+
+def cmd_dormir(a):
+    from charloles import Charloles
+
+    ia = Charloles(a.cerebro)
+    print(json.dumps(ia.dormir(passos=a.passos), ensure_ascii=False, indent=2))
+
+
+def cmd_estado(a):
+    from charloles import Charloles
+
+    print(json.dumps(Charloles(a.cerebro).estado(), ensure_ascii=False, indent=2))
+
+
+def cmd_reverter(a):
+    from charloles import Charloles
+
+    ia = Charloles(a.cerebro)
+    ia.reverter(a.versao)
+    print(f"Restaurada a versão {a.versao}")
+
+
+def cmd_servir(a):
+    import uvicorn
+
+    from charloles.servidor import criar_app
+
+    uvicorn.run(criar_app(a.cerebro), host=a.host, port=a.porta)
+
+
+def main():
+    p = argparse.ArgumentParser(description="Charloles IA")
+    p.add_argument("--cerebro", default="cerebro", help="pasta do cérebro (padrão: cerebro)")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    c = sub.add_parser("criar", help="treina um cérebro novo do zero")
+    c.add_argument("--textos", default="dados/textos")
+    c.add_argument("--conversas", default="dados/conversas.jsonl")
+    c.add_argument("--preset", default="mini", choices=["mini", "pequeno", "medio", "grande"])
+    c.add_argument("--vocab", type=int, default=4096)
+    c.add_argument("--passos", type=int, default=1500, help="passos de pré-treino")
+    c.add_argument("--passos-chat", type=int, default=500)
+    c.add_argument("--lote", type=int, default=16)
+    c.set_defaults(f=cmd_criar)
+
+    sub.add_parser("conversar", help="conversa no terminal").set_defaults(f=cmd_conversar)
+
+    e = sub.add_parser("ensinar", help="guarda um fato na memória")
+    e.add_argument("fato")
+    e.set_defaults(f=cmd_ensinar)
+
+    d = sub.add_parser("dormir", help="consolida o aprendizado nos pesos")
+    d.add_argument("--passos", type=int, default=None)
+    d.set_defaults(f=cmd_dormir)
+
+    sub.add_parser("estado", help="mostra o estado do cérebro").set_defaults(f=cmd_estado)
+
+    r = sub.add_parser("reverter", help="restaura uma versão anterior")
+    r.add_argument("versao")
+    r.set_defaults(f=cmd_reverter)
+
+    s = sub.add_parser("servir", help="sobe a API e a interface web")
+    s.add_argument("--host", default="127.0.0.1")
+    s.add_argument("--porta", type=int, default=8000)
+    s.set_defaults(f=cmd_servir)
+
+    a = p.parse_args()
+    a.f(a)
+
+
+if __name__ == "__main__":
+    main()

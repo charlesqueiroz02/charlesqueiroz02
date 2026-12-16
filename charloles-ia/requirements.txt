@@ -1,0 +1,12 @@
+# Núcleo (obrigatório)
+torch>=2.2
+numpy>=1.26
+# Servidor web e interface
+fastapi>=0.110
+uvicorn>=0.29
+# Testes
+pytest>=8
+# Opcional: base aberta (ver README, seção "Modo base aberta")
+# transformers>=4.44
+# peft>=0.12
+# accelerate>=0.33
