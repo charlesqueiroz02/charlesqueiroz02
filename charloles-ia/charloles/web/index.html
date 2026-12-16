@@ -2,7 +2,14 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Charloles">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icone.png">
 <title>Charloles IA</title>
 <style>
   :root { --fundo:#f6f5f2; --cartao:#fff; --texto:#1d1d1f; --suave:#6b6b70; --borda:#e3e1dc;
@@ -13,11 +20,13 @@
   }
   * { box-sizing: border-box; }
   body { margin:0; font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--fundo); color:var(--texto);
-         display:grid; grid-template-columns: 1fr 300px; height:100vh; }
+         display:grid; grid-template-columns: 1fr 300px; height:100vh; height:100dvh; }
   main { display:flex; flex-direction:column; min-width:0; }
   header { padding:16px 24px; border-bottom:1px solid var(--borda); display:flex; align-items:baseline; gap:12px; }
   header h1 { margin:0; font-size:18px; }
-  header span { color:var(--suave); font-size:13px; }
+  header span { color:var(--suave); font-size:13px; flex:1; }
+  #menu { display:none; border:1px solid var(--borda); background:var(--cartao); color:var(--texto); border-radius:10px; padding:6px 12px; font:inherit; font-size:14px; cursor:pointer; }
+  #fundo-menu { display:none; }
   #chat { flex:1; overflow-y:auto; padding:24px; display:flex; flex-direction:column; gap:16px; }
   .msg { max-width:720px; }
   .msg.usuario { align-self:flex-end; background:var(--usuario); color:var(--fundo); padding:10px 14px; border-radius:14px 14px 4px 14px; }
@@ -41,18 +50,32 @@
   .memoria span { flex:1; }
   .memoria a { color:var(--suave); cursor:pointer; text-decoration:none; }
   #aviso { font-size:13px; color:var(--suave); min-height:20px; margin-top:6px; }
-  @media (max-width: 800px) { body { grid-template-columns:1fr; } aside { display:none; } }
+  @media (max-width: 800px) {
+    body { grid-template-columns:1fr; }
+    header { padding:12px 16px; padding-top:max(12px, env(safe-area-inset-top)); align-items:center; }
+    header span { font-size:12px; }
+    #menu { display:block; }
+    #chat { padding:16px; }
+    .meta button { padding:6px 12px; font-size:15px; }
+    form { padding:10px 12px; padding-bottom:max(10px, env(safe-area-inset-bottom)); }
+    textarea { font-size:16px; } /* 16px evita o zoom automático do iPhone */
+    aside { position:fixed; top:0; right:0; bottom:0; width:min(86vw, 340px); z-index:10; border-left:1px solid var(--borda);
+            transform:translateX(100%); transition:transform .2s ease; padding-top:max(16px, env(safe-area-inset-top)); }
+    body.menu-aberto aside { transform:none; }
+    body.menu-aberto #fundo-menu { display:block; position:fixed; inset:0; background:rgba(0,0,0,.35); z-index:9; }
+  }
 </style>
 </head>
 <body>
 <main>
-  <header><h1>Charloles IA</h1><span id="versao">carregando…</span></header>
+  <header><h1>Charloles IA</h1><span id="versao">carregando…</span><button id="menu" type="button" aria-label="Abrir painel">☰ Painel</button></header>
   <div id="chat"></div>
   <form id="form">
     <textarea id="entrada" rows="2" placeholder="Escreva sua mensagem… (Enter envia, Shift+Enter quebra linha)"></textarea>
     <button class="primario" type="submit">Enviar</button>
   </form>
 </main>
+<div id="fundo-menu"></div>
 <aside>
   <h2>Estado do cérebro</h2>
   <div id="estado"></div>
@@ -68,9 +91,21 @@
 <script>
 const sessao = "web-" + Math.random().toString(36).slice(2, 8);
 const chat = document.getElementById("chat");
-const chave = new URLSearchParams(location.search).get("chave");
+// A chave vem do link (?chave=...) uma vez e fica guardada no aparelho,
+// para o ícone da tela inicial continuar funcionando.
+const chaveLink = new URLSearchParams(location.search).get("chave");
+if (chaveLink) { localStorage.setItem("charloles-chave", chaveLink); history.replaceState(null, "", "/"); }
+const chave = localStorage.getItem("charloles-chave");
 const cab = { "Content-Type": "application/json", ...(chave ? { Authorization: "Bearer " + chave } : {}) };
-const api = (rota, corpo, metodo) => fetch(rota, { method: metodo || (corpo ? "POST" : "GET"), headers: cab, body: corpo ? JSON.stringify(corpo) : undefined });
+async function api(rota, corpo, metodo) {
+  const r = await fetch(rota, { method: metodo || (corpo ? "POST" : "GET"), headers: cab, body: corpo ? JSON.stringify(corpo) : undefined });
+  if (r.status === 401) {
+    const nova = prompt("Esta Charloles está protegida. Digite a chave de acesso:");
+    if (nova) { localStorage.setItem("charloles-chave", nova.trim()); location.reload(); }
+    return new Promise(() => {}); // a página recarrega com a chave nova
+  }
+  return r;
+}
 
 function el(tag, classe, texto) { const e = document.createElement(tag); if (classe) e.className = classe; if (texto) e.textContent = texto; return e; }
 
@@ -126,8 +161,13 @@ async function atualizar() {
   }
 }
 
+const alternarMenu = () => document.body.classList.toggle("menu-aberto");
+document.getElementById("menu").onclick = alternarMenu;
+document.getElementById("fundo-menu").onclick = alternarMenu;
+const celular = matchMedia("(max-width: 800px)").matches;
+if (celular) document.getElementById("entrada").placeholder = "Escreva sua mensagem…";
 document.getElementById("form").onsubmit = e => { e.preventDefault(); const t = document.getElementById("entrada"); const m = t.value.trim(); if (m) { t.value = ""; enviar(m); } };
-document.getElementById("entrada").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); document.getElementById("form").requestSubmit(); } };
+document.getElementById("entrada").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !celular) { e.preventDefault(); document.getElementById("form").requestSubmit(); } };
 document.getElementById("ensinar").onclick = async () => { const f = document.getElementById("fato"); if (!f.value.trim()) return; await api("/api/ensinar", { fato: f.value.trim() }); f.value = ""; atualizar(); };
 document.getElementById("dormir").onclick = async () => {
   const aviso = document.getElementById("aviso"); aviso.textContent = "Dormindo e consolidando… isso pode levar alguns minutos.";

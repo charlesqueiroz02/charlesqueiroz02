@@ -40,6 +40,25 @@ pytest testes/                      # testes automáticos (≈10 s)
 
 Para proteger a API, defina uma chave: `CHARLOLES_CHAVE=minha-chave python cli.py servir`. Os apps passam o cabeçalho `Authorization: Bearer minha-chave`; no navegador, abra `http://127.0.0.1:8000/?chave=minha-chave`.
 
+### No celular
+
+O celular só mostra a tela: quem pensa é o computador onde a Charloles está ligada.
+
+**Em casa ou no escritório (mesmo Wi-Fi):**
+
+1. No computador, ligue com uma chave e a opção `--celular`:
+   - Windows: `set CHARLOLES_CHAVE=minhasenha` e depois `python cli.py servir --celular`
+   - Mac/Linux: `CHARLOLES_CHAVE=minhasenha python cli.py servir --celular`
+2. O terminal mostra o endereço, por exemplo `http://192.168.0.15:8000/?chave=minhasenha`. Digite-o no navegador do celular.
+3. Instale como app: no iPhone (Safari), toque em **Compartilhar → Adicionar à Tela de Início**; no Android (Chrome), toque em **⋮ → Adicionar à tela inicial** (ou **Instalar app**).
+4. No celular, o botão **☰ Painel** abre Ensinar, Dormir e a lista de memórias.
+
+Se o celular não abrir: confira se os dois estão no mesmo Wi-Fi e, no Windows, permita o Python quando o Firewall perguntar (rede privada).
+
+**Fora de casa (4G ou outra rede):** o computador precisa estar acessível pela internet. Há dois caminhos:
+- **Túnel** (grátis, sem mexer no roteador): instale o Cloudflare Tunnel (`cloudflared`) e rode `cloudflared tunnel --url http://localhost:8000`. Ele dá um endereço `https://….trycloudflare.com` para abrir no celular. O computador precisa ficar ligado. Use sempre a chave.
+- **Servidor na nuvem:** alugue uma VPS (servidor virtual), copie a pasta e rode `python cli.py servir --celular` lá. Assim ela fica no ar 24 horas sem depender do seu computador.
+
 ### Usar nos seus apps (Valorize, Dicta…)
 
 ```bash

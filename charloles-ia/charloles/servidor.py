@@ -22,7 +22,7 @@ import threading
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException
-from fastapi.responses import HTMLResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from .cerebro import Charloles
@@ -68,6 +68,26 @@ def criar_app(pasta: str = "cerebro") -> FastAPI:
     @app.get("/", response_class=HTMLResponse)
     def inicio():
         return WEB.read_text(encoding="utf-8")
+
+    # Arquivos para instalar como app na tela inicial do celular (PWA)
+    @app.get("/manifest.json")
+    def manifesto():
+        return JSONResponse({
+            "name": "Charloles IA", "short_name": "Charloles", "start_url": "/",
+            "display": "standalone", "background_color": "#f6f5f2", "theme_color": "#0f766e",
+            "icons": [
+                {"src": "/icone.svg", "sizes": "any", "type": "image/svg+xml"},
+                {"src": "/icone.png", "sizes": "512x512", "type": "image/png"},
+            ],
+        })
+
+    @app.get("/icone.svg")
+    def icone_svg():
+        return FileResponse(WEB.parent / "icone.svg", media_type="image/svg+xml")
+
+    @app.get("/icone.png")
+    def icone_png():
+        return FileResponse(WEB.parent / "icone.png", media_type="image/png")
 
     @app.post("/api/conversar", dependencies=api)
     def conversar(p: Pergunta):

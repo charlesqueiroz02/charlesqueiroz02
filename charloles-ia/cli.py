@@ -107,12 +107,40 @@ def cmd_reverter(a):
     print(f"Restaurada a versão {a.versao}")
 
 
+def ip_local() -> str:
+    """Endereço deste computador na rede Wi-Fi (o que o celular deve acessar)."""
+    import socket
+
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("10.255.255.255", 1))  # não envia nada: só descobre a interface de saída
+        return s.getsockname()[0]
+    except OSError:
+        return "127.0.0.1"
+    finally:
+        s.close()
+
+
 def cmd_servir(a):
+    import os
+
     import uvicorn
 
     from charloles.servidor import criar_app
 
-    uvicorn.run(criar_app(a.cerebro), host=a.host, port=a.porta)
+    host = "0.0.0.0" if a.celular else a.host
+    app = criar_app(a.cerebro)
+    if a.celular:
+        chave = os.environ.get("CHARLOLES_CHAVE")
+        endereco = f"http://{ip_local()}:{a.porta}"
+        print("\n" + "=" * 60)
+        print("  No celular (mesmo Wi-Fi), abra:")
+        print(f"  {endereco}/" + (f"?chave={chave}" if chave else ""))
+        if not chave:
+            print("\n  Atenção: sem chave, qualquer pessoa no seu Wi-Fi pode usar.")
+            print("  Defina CHARLOLES_CHAVE antes de ligar (veja o README).")
+        print("=" * 60 + "\n")
+    uvicorn.run(app, host=host, port=a.porta)
 
 
 def main():
@@ -149,6 +177,8 @@ def main():
     s = sub.add_parser("servir", help="sobe a API e a interface web")
     s.add_argument("--host", default="127.0.0.1")
     s.add_argument("--porta", type=int, default=8000)
+    s.add_argument("--celular", action="store_true",
+                   help="libera o acesso pelos aparelhos do mesmo Wi-Fi e mostra o endereço")
     s.set_defaults(f=cmd_servir)
 
     a = p.parse_args()
