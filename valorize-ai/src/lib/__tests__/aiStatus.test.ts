@@ -35,3 +35,11 @@ describe('modelo sugerido pelo Google', () => {
     expect(suggestedModel('API key not valid')).toBeNull();
   });
 });
+
+describe('sobrecarga do Google', () => {
+  it('"high demand" e 503 viram sobrecarga (temporária), não erro inesperado', () => {
+    expect(classifyAiError('This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 503)).toBe('sobrecarga');
+    expect(classifyAiError('The model is overloaded.')).toBe('sobrecarga');
+    expect(classifyAiError('qualquer coisa', 503)).toBe('sobrecarga');
+  });
+});

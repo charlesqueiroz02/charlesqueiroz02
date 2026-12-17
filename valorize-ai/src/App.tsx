@@ -147,6 +147,20 @@ export function App() {
     }
   }, [user?.id]);
 
+  // Corrigido: mudar a margem (ou o yield) no perfil só valia depois de sair e entrar de novo
+  const profileMargin = user?.profile.defaultMarginOfSafety;
+  const profileYield = user?.profile.defaultMinYield;
+  const firstProfileSync = React.useRef(true);
+  useEffect(() => {
+    if (firstProfileSync.current) { firstProfileSync.current = false; return; } // a carga inicial já é tratada acima
+    if (!profileMargin && !profileYield) return;
+    setStock(prev => ({
+      ...prev,
+      marginOfSafety: profileMargin ?? prev.marginOfSafety,
+      minYield: profileYield || prev.minYield,
+    }));
+  }, [profileMargin, profileYield]);
+
   // Ao abrir o app: confere os alertas de preço de toda a carteira (antes só ao abrir cada ação)
   useEffect(() => {
     const withAlert = portfolio.filter(p => p.alertPrice && p.alertCondition);

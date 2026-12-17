@@ -1084,7 +1084,8 @@ Instruções:
       // Ordem: o que funcionou por último, o configurado, os reservas e o sugerido pelo Google
       const models = Array.from(new Set([workingModel, GEMINI_MODEL, ...FALLBACK_MODELS].filter(Boolean) as string[]));
       const deadline = Date.now() + T.ai;
-      for (let i = 0; i < models.length && i < 4; i++) {
+      let retriedBusy = false;
+      for (let i = 0; i < models.length && i < 5; i++) {
         const model = models[i];
         modelUsed = model;
         try {
@@ -1112,6 +1113,13 @@ Instruções:
           aiReason = classifyAiError(msg, Number(aiErr?.status) || undefined);
           aiDetail = redactSecrets(msg);
           console.log(`AI synthesis fallback active for ${ticker} (modelo ${model}, motivo ${aiReason}): ${aiDetail}`);
+          // Sobrecarga é passageira: espera 2 s e tenta o mesmo modelo mais uma vez, se houver tempo
+          if (aiReason === 'sobrecarga' && !retriedBusy && deadline - Date.now() > 6000) {
+            retriedBusy = true;
+            await new Promise(r => setTimeout(r, 2000));
+            i--;
+            continue;
+          }
           if (aiReason !== 'modelo') break; // só vale tentar outro modelo se o problema for o modelo
           if (workingModel === model) workingModel = null;
           const hint = suggestedModel(msg);

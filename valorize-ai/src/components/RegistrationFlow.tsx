@@ -96,7 +96,6 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
   // Login Form
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
-  const [rememberMe, setRememberMe] = useState(true);
 
   // Forgot Password
   const [forgotEmail, setForgotEmail] = useState('');
@@ -945,17 +944,10 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-center justify-between text-xs pt-1">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    className="rounded text-emerald-600 focus:ring-emerald-500 border-zinc-300"
-                  />
-                  <span className="text-zinc-600">Lembrar-me neste dispositivo</span>
-                </label>
-              </div>
+              {/* Antes havia uma caixa "Lembrar-me" que não fazia nada: a sessão sempre fica salva no aparelho */}
+              <p className="text-xs text-zinc-500 pt-1">
+                Você continua conectado neste aparelho até tocar em Sair.
+              </p>
 
               <button
                 type="submit"

@@ -16,30 +16,24 @@ interface GroundingChunk {
   };
 }
 
+// Chave nova: guarda SÓ análises que vieram da IA. A chave antiga ("ai_analysis_PETR4") podia conter
+// o resumo automático, que reaparecia depois sem o aviso, como se fosse análise da IA.
+const aiKey = (ticker: string) => `ai_analysis_ia_${ticker}`;
+
 export const AIAnalyst: React.FC<AIAnalystProps> = ({ stockData, isLoading }) => {
-  const [analysis, setAnalysis] = useState<string | null>(() => readText(`ai_analysis_${stockData.ticker}`));
+  const [analysis, setAnalysis] = useState<string | null>(() => readText(aiKey(stockData.ticker)));
   const [sources, setSources] = useState<GroundingChunk[]>(() => readJSON<GroundingChunk[]>(`ai_sources_${stockData.ticker}`, []));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fallbackNote, setFallbackNote] = useState<{ reason: AiReason; model?: string; detail?: string } | null>(null);
 
   useEffect(() => {
-    setAnalysis(readText(`ai_analysis_${stockData.ticker}`));
+    setAnalysis(readText(aiKey(stockData.ticker)));
+    setFallbackNote(null);
+    setError(null);
     const savedSources = readJSON<GroundingChunk[]>(`ai_sources_${stockData.ticker}`, []);
     setSources(Array.isArray(savedSources) ? savedSources : []);
   }, [stockData.ticker]);
-
-  useEffect(() => {
-    if (analysis) {
-      writeText(`ai_analysis_${stockData.ticker}`, analysis);
-      touchCache(`ai_analysis_${stockData.ticker}`);
-      pruneCache();
-    }
-    if (sources.length > 0) {
-      writeJSON(`ai_sources_${stockData.ticker}`, sources);
-      touchCache(`ai_sources_${stockData.ticker}`);
-    }
-  }, [analysis, sources, stockData.ticker]);
 
   const analyzeStock = async () => {
     if (!stockData.ticker) return;
@@ -67,9 +61,16 @@ export const AIAnalyst: React.FC<AIAnalystProps> = ({ stockData, isLoading }) =>
         throw new Error(data?.error || "Erro na resposta do servidor.");
       }
 
+      const fromAi = data.source !== 'automatico';
       setAnalysis(data.analysis || "Não foi possível gerar a análise.");
-      setFallbackNote(data.source === 'automatico' ? { reason: data.aiStatus?.reason || 'outro', model: data.aiStatus?.model, detail: data.aiStatus?.detail } : null);
+      setFallbackNote(fromAi ? null : { reason: data.aiStatus?.reason || 'outro', model: data.aiStatus?.model, detail: data.aiStatus?.detail });
       setSources(data.sources || []);
+      if (fromAi && data.analysis) {
+        writeText(aiKey(stockData.ticker), data.analysis);
+        touchCache(aiKey(stockData.ticker));
+        if (Array.isArray(data.sources) && data.sources.length) writeJSON(`ai_sources_${stockData.ticker}`, data.sources);
+        pruneCache();
+      }
     } catch (error) {
       console.error("AI Analysis error:", error);
       // Corrigido: o erro aparecia como se fosse o texto da análise
