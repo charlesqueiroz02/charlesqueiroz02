@@ -19,7 +19,7 @@ export const Glossary: React.FC<GlossaryProps> = ({ isOpen, onClose }) => {
     {
       title: "Método de Bazin",
       description: "Foca em quem quer receber 'aluguel' das ações (dividendos). Ele calcula o preço máximo que você pode pagar para receber pelo menos o yield mínimo escolhido (6% no clássico) de retorno em dinheiro na sua conta todo ano.",
-      formula: "Dividendos / Yield Mínimo"
+      formula: "Dividendos ÷ yield mínimo"
     },
     {
       title: "Analista IA",
@@ -27,9 +27,9 @@ export const Glossary: React.FC<GlossaryProps> = ({ isOpen, onClose }) => {
       formula: "Dados do app + conhecimento do modelo"
     },
     {
-      title: "Margem de Segurança",
+      title: "Margem de segurança",
       description: "É o seu 'colchão de proteção'. Se o preço justo de uma ação é R$ 10,00 e você exige 20% de margem, você só compra se ela custar R$ 8,00. Isso te protege caso algo dê errado no mercado.",
-      formula: "Preço Justo × (1 - Margem %)"
+      formula: "Preço justo × (1 − margem %)"
     }
   ];
 

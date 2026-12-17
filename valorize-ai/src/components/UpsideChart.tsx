@@ -86,7 +86,7 @@ export const UpsideChart: React.FC<UpsideChartProps> = ({
               tick={{ fill: CHART.axis }}
             >
               <Label 
-                value="Variação de Preço do Ativo (%)" 
+                value="Variação do preço da ação (%)" 
                 offset={-20} 
                 position="insideBottom" 
                 style={{ fill: CHART.axis, fontSize: '11px', fontWeight: 500 }}
@@ -100,7 +100,7 @@ export const UpsideChart: React.FC<UpsideChartProps> = ({
               unit="%"
             >
               <Label 
-                value="Potencial de Upside (%)" 
+                value="Potencial até o alvo (%)" 
                 angle={-90} 
                 position="insideLeft" 
                 offset={10}
@@ -111,7 +111,7 @@ export const UpsideChart: React.FC<UpsideChartProps> = ({
               contentStyle={tooltipStyle}
               labelStyle={{ color: CHART.axis, marginBottom: '4px' }}
               formatter={(value: any, name: any) => [`${value}%`, name === 'graham' ? 'Até o preço justo (Graham)' : 'Até o preço teto (Bazin)']}
-              labelFormatter={(label) => `Variação de Preço: ${label}`}
+              labelFormatter={(label) => `Variação de preço: ${label}`}
             />
             <Area 
               type="monotone" 

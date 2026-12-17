@@ -215,7 +215,7 @@ export const TickerSelect: React.FC<TickerSelectProps> = ({
           onKeyDown={handleInternalKeyDown}
           disabled={isFetching}
           className="w-full pl-10 pr-10 py-2.5 bg-zinc-50 border border-zinc-200 rounded-lg font-mono text-sm focus:ring-2 focus:ring-emerald-500 outline-none transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-          placeholder={isFetching ? "Buscando dados na B3..." : "Ticker ou Empresa (ex: PETR4, Itaú, Vale)"}
+          placeholder={isFetching ? "Buscando dados na B3..." : "Código ou empresa (ex.: PETR4, Itaú, Vale)"}
         />
         <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
           {searchTerm && (

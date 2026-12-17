@@ -951,7 +951,7 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                 disabled={isLoading}
                 className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold transition-all shadow-sm flex items-center justify-center gap-2 disabled:opacity-50"
               >
-                {isLoading ? <RefreshCw className="w-4 h-4 animate-spin text-emerald-600" /> : 'Entrar no Terminal'}
+                {isLoading ? <RefreshCw className="w-4 h-4 animate-spin text-emerald-600" /> : 'Entrar'}
               </button>
             </form>
 
@@ -1110,7 +1110,7 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                     className="px-3.5 py-2 bg-white border border-zinc-200 hover:border-zinc-300 text-zinc-800 rounded-xl text-xs font-mono font-bold transition-all shadow-xs flex items-center gap-1.5"
                   >
                     <Sliders className="w-3.5 h-3.5" />
-                    {isEditingProfile ? 'Cancelar Edição' : 'Editar Parâmetros'}
+                    {isEditingProfile ? 'Cancelar edição' : 'Editar parâmetros'}
                   </button>
 
                   <button
@@ -1212,9 +1212,9 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                 </div>
                 <div className="text-base font-bold text-zinc-900">
                   {user.profile.strategy === 'dividendos_bazin' 
-                    ? 'Décio Bazin (Renda 6%)' 
+                    ? 'Décio Bazin (renda, 6%)' 
                     : user.profile.strategy === 'valor_graham' 
-                      ? 'Benjamin Graham (Valor)' 
+                      ? 'Benjamin Graham (valor)' 
                       : 'Híbrida B3'}
                 </div>
                 <div className="text-xs text-zinc-500 mt-1">

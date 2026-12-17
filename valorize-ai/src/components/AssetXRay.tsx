@@ -71,13 +71,13 @@ export const AssetXRay: React.FC<AssetXRayProps> = ({
     return [
       {
         id: 1,
-        title: `Dividend Yield ≥ ${minYield}% (Regra de Ouro)`,
+        title: `Dividend yield ≥ ${minYield}% (Regra de Ouro)`,
         desc: `O retorno anual em proventos é de ${num(currentDy, 1)}%, ${dyAboveMin ? 'atendendo' : 'abaixo do'} patamar de ${minYield}%.`,
         passed: dyAboveMin
       },
       {
         id: 2,
-        title: "Histórico Consistente em 5 Anos",
+        title: "Histórico consistente em 5 anos",
         desc: hasHistory
           ? `Pagou proventos em ${dividendHistory.filter(d => d.amount > 0).length} dos últimos ${dividendHistory.length} anos.`
           : 'Histórico de proventos indisponível para este ativo.',
@@ -85,7 +85,7 @@ export const AssetXRay: React.FC<AssetXRayProps> = ({
       },
       {
         id: 3,
-        title: "Cotação Abaixo do Preço Teto Bazin",
+        title: "Cotação abaixo do preço teto Bazin",
         desc: `Cotação de ${brl(stock.currentPrice)} vs Teto Bazin de ${brl(activeCeilingPrice)}.`,
         passed: activeCeilingPrice > 0 && priceBelowCeiling
       },
@@ -253,7 +253,7 @@ export const AssetXRay: React.FC<AssetXRayProps> = ({
 
             <div className="bg-zinc-50 border border-zinc-200 p-4 rounded-lg mb-4">
               <div className="flex items-baseline justify-between mb-1">
-                <span className="text-xs font-semibold text-zinc-500">Preço Teto Máximo ({minYield}%)</span>
+                <span className="text-xs font-semibold text-zinc-500">Preço teto máximo ({minYield}%)</span>
                 <span className={`text-xs font-mono font-bold ${activeUpsideBazin >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
                   {activeUpsideBazin >= 0 ? '+' : ''}{num(activeUpsideBazin, 1)}% Margem
                 </span>
@@ -262,7 +262,7 @@ export const AssetXRay: React.FC<AssetXRayProps> = ({
                 {brl(activeCeilingPrice)}
               </div>
               <div className="mt-2 text-[10px] text-zinc-500 font-mono flex items-center justify-between border-t border-zinc-200 pt-2">
-                <span>Com Margem de Segurança ({marginOfSafety}%):</span>
+                <span>Com margem de segurança ({marginOfSafety}%):</span>
                 <strong className="text-zinc-900">{brl(activeEntryPriceBazin)}</strong>
               </div>
             </div>
@@ -309,7 +309,7 @@ export const AssetXRay: React.FC<AssetXRayProps> = ({
                 {brl(grahamFair)}
               </div>
               <div className="mt-2 text-[10px] text-zinc-500 font-mono flex items-center justify-between border-t border-zinc-200 pt-2">
-                <span>Preço Teto com Margem ({marginOfSafety}%):</span>
+                <span>Preço teto com margem ({marginOfSafety}%):</span>
                 <strong className="text-zinc-900">{brl(grahamEntry)}</strong>
               </div>
             </div>

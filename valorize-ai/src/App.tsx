@@ -395,7 +395,7 @@ export function App() {
       {triggeredAlerts.length > 0 && (
         <div role="alert" className="bg-amber-50 border-b border-amber-200 text-amber-900 py-2 px-4 text-center text-xs font-semibold flex items-center justify-center gap-4">
           <AlertTriangle className="w-4 h-4" />
-          <span>Alerta de Preço Atingido: {triggeredAlerts.join(', ')}</span>
+          <span>Alerta de preço atingido: {triggeredAlerts.join(', ')}</span>
           <button 
             onClick={() => setTriggeredAlerts([])}
             className="ml-4 bg-white border border-amber-200 hover:bg-amber-100 px-2 py-0.5 rounded transition-colors"
@@ -703,7 +703,7 @@ export function App() {
                     bazinMode === '5y' ? 'bg-white text-emerald-800 shadow-sm ring-1 ring-emerald-200' : 'text-zinc-600'
                   }`}
                 >
-                  Média 5 Anos ({brl((stock.avgDividends5y || stock.dividends))})
+                  Média 5 anos ({brl((stock.avgDividends5y || stock.dividends))})
                 </button>
                 <button
                   onClick={() => setBazinMode('12m')}
@@ -720,7 +720,7 @@ export function App() {
               {/* Inputs */}
               <div className="lg:col-span-4 bg-white data-grid-border p-6 rounded-xl space-y-4">
                 <h3 className="font-semibold tracking-tight text-lg text-zinc-900 pb-3 border-b border-zinc-100">
-                  Dados do Ativo ({stock.ticker})
+                  Dados do ativo ({stock.ticker})
                 </h3>
 
                 <div>
@@ -841,7 +841,7 @@ export function App() {
                   />
 
                   <ValuationDisplay 
-                    title={`Preço Teto (${bazinMode === '5y' ? 'Média 5a' : '12m'})`}
+                    title={`Preço teto (${bazinMode === '5y' ? 'Média 5a' : '12m'})`}
                     method="Bazin"
                     fairPrice={results.bazinCeilingPrice}
                     entryPrice={results.bazinEntryPrice}

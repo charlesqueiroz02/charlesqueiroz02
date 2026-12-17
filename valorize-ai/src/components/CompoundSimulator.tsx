@@ -185,7 +185,7 @@ export const CompoundSimulator: React.FC<CompoundSimulatorProps> = ({ currentSto
           <div className="flex items-center justify-between pb-3 border-b border-zinc-100">
             <h3 className="font-semibold tracking-tight text-lg text-zinc-900">Parâmetros da simulação</h3>
             <span className="text-xs text-zinc-400 font-semibold">
-              Ativo Base: {currentStock?.ticker || "B3"}
+              Ativo base: {currentStock?.ticker || "B3"}
             </span>
           </div>
 
@@ -312,7 +312,7 @@ export const CompoundSimulator: React.FC<CompoundSimulatorProps> = ({ currentSto
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="bg-white data-grid-border p-4 rounded-xl">
               <span className="text-xs text-zinc-400 font-semibold block mb-1">
-                {viewRealPurchasingPower ? 'Patrimônio Real (IPCA)' : 'Patrimônio Nominal'}
+                {viewRealPurchasingPower ? 'Patrimônio real (IPCA)' : 'Patrimônio nominal'}
               </span>
               <span className="font-mono text-2xl font-bold text-zinc-900 block">
                 R$ {displayedBalance.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}
@@ -324,7 +324,7 @@ export const CompoundSimulator: React.FC<CompoundSimulatorProps> = ({ currentSto
 
             <div className="bg-white data-grid-border p-4 rounded-xl">
               <span className="text-xs text-zinc-400 font-semibold block mb-1">
-                {viewRealPurchasingPower ? 'Renda Real / Mês' : 'Renda Nominal / Mês'}
+                {viewRealPurchasingPower ? 'Renda real por mês' : 'Renda nominal por mês'}
               </span>
               <span className="font-mono text-2xl font-bold text-emerald-700 block">
                 R$ {displayedMonthlyDiv.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}
@@ -390,7 +390,7 @@ export const CompoundSimulator: React.FC<CompoundSimulatorProps> = ({ currentSto
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-amber-100 mb-3">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-amber-600" />
-                <h4 className="font-semibold tracking-tight text-base">O Número Mágico dos Dividendos ({currentStock?.ticker || "Ativo"})</h4>
+                <h4 className="font-semibold tracking-tight text-base">O número mágico dos dividendos ({currentStock?.ticker || "Ativo"})</h4>
               </div>
               <span className="text-xs font-semibold text-amber-600 bg-amber-100 px-2 py-0.5 rounded">
                 Efeito bola de neve

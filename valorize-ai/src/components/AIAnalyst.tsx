@@ -104,7 +104,7 @@ export const AIAnalyst: React.FC<AIAnalystProps> = ({ stockData, isLoading }) =>
           ) : (
             <Sparkles className="w-4 h-4" />
           )}
-          {analysis ? 'Atualizar Análise' : 'Gerar Insights Estratégicos'}
+          {analysis ? 'Atualizar análise' : 'Gerar análise'}
         </button>
       </div>
 
