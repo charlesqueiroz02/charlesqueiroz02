@@ -19,7 +19,7 @@ export const Glossary: React.FC<GlossaryProps> = ({ isOpen, onClose }) => {
     {
       title: "Método de Bazin",
       description: "Foca em quem quer receber 'aluguel' das ações (dividendos). Ele calcula o preço máximo que você pode pagar para receber pelo menos o yield mínimo escolhido (6% no clássico) de retorno em dinheiro na sua conta todo ano.",
-      formula: "Dividendos / Yield Mínimo"
+      formula: "Dividendos ÷ yield mínimo"
     },
     {
       title: "Analista IA",
@@ -27,9 +27,9 @@ export const Glossary: React.FC<GlossaryProps> = ({ isOpen, onClose }) => {
       formula: "Dados do app + conhecimento do modelo"
     },
     {
-      title: "Margem de Segurança",
+      title: "Margem de segurança",
       description: "É o seu 'colchão de proteção'. Se o preço justo de uma ação é R$ 10,00 e você exige 20% de margem, você só compra se ela custar R$ 8,00. Isso te protege caso algo dê errado no mercado.",
-      formula: "Preço Justo × (1 - Margem %)"
+      formula: "Preço justo × (1 − margem %)"
     }
   ];
 
@@ -48,7 +48,7 @@ export const Glossary: React.FC<GlossaryProps> = ({ isOpen, onClose }) => {
             <div className="bg-emerald-50 border-b border-emerald-100 p-6 text-zinc-900 flex justify-between items-center">
               <div className="flex items-center gap-3">
                 <BookOpen className="w-6 h-6 text-emerald-600" />
-                <h2 id="glossary-title" className="text-xl font-bold tracking-tight uppercase">Guia de Ferramentas</h2>
+                <h2 id="glossary-title" className="text-xl font-semibold">Guia de ferramentas</h2>
               </div>
               <button onClick={onClose} className="hover:bg-emerald-100 p-2 rounded-full transition-colors" aria-label="Fechar">
                 <X className="w-6 h-6" />
@@ -58,10 +58,10 @@ export const Glossary: React.FC<GlossaryProps> = ({ isOpen, onClose }) => {
             <div className="p-6 max-h-[70vh] overflow-y-auto space-y-8">
               {tools.map((tool, index) => (
                 <div key={index} className="border-b border-zinc-100 pb-6 last:border-0">
-                  <h3 className="font-serif italic text-xl mb-2 text-zinc-900">{tool.title}</h3>
+                  <h3 className="font-semibold tracking-tight text-xl mb-2 text-zinc-900">{tool.title}</h3>
                   <p className="text-sm text-zinc-600 leading-relaxed mb-4">{tool.description}</p>
                   <div className="bg-zinc-50 p-3 rounded border border-zinc-200 font-mono text-xs flex items-center gap-3">
-                    <span className="text-zinc-400 uppercase font-bold">Lógica:</span>
+                    <span className="text-zinc-400 font-semibold">Lógica:</span>
                     <code className="text-emerald-700 font-bold">{tool.formula}</code>
                   </div>
                 </div>

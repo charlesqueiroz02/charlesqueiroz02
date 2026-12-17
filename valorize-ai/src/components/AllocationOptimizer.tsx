@@ -250,18 +250,10 @@ export const AllocationOptimizer: React.FC<AllocationOptimizerProps> = ({
   return (
     <div className="space-y-6">
       {/* Hero Header */}
-      <div className="bg-white data-grid-border p-6 rounded-xl shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="pt-1 pb-2 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <div className="p-1.5 bg-emerald-50 text-emerald-700 rounded">
-              <Calculator className="w-4 h-4 text-emerald-600" />
-            </div>
-            <span className="text-[10px] font-mono font-bold tracking-widest uppercase text-zinc-400">
-              Rebalanceamento de Carteira
-            </span>
-          </div>
-          <h2 className="font-serif italic text-2xl text-zinc-900 tracking-tight">
-            Otimizador de Aportes Inteligente
+          <h2 className="font-serif font-medium text-[1.75rem] leading-tight text-zinc-900">
+            Otimizador de aportes inteligente
           </h2>
           <p className="text-xs text-zinc-500 max-w-2xl mt-1">
             Descubra a quantidade exata de ações para comprar hoje, rebalanceando sua carteira rumo às metas percentuais e <strong>priorizando ativos com maior margem de segurança</strong>.
@@ -271,7 +263,7 @@ export const AllocationOptimizer: React.FC<AllocationOptimizerProps> = ({
         {/* Contribution Presets */}
         <div className="flex flex-col sm:flex-row items-end sm:items-center gap-3">
           <div className="text-right">
-            <span className="text-[10px] uppercase font-bold text-zinc-400 block font-mono">Valor Disponível para Aporte</span>
+            <span className="text-xs font-semibold text-zinc-400 block">Valor disponível para aporte</span>
             <div className="relative mt-1">
               <span className="absolute left-3 top-1/2 -translate-y-1/2 font-mono text-xs text-zinc-400">R$</span>
               <input
@@ -287,9 +279,9 @@ export const AllocationOptimizer: React.FC<AllocationOptimizerProps> = ({
       </div>
 
       {/* Quick Amount Pills & Algorithm Toggle */}
-      <div className="bg-white data-grid-border p-4 rounded-xl shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+      <div className="bg-white data-grid-border p-4 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[10px] font-mono font-bold uppercase text-zinc-400 mr-1">Atalhos de Aporte:</span>
+          <span className="text-xs font-semibold text-zinc-400 mr-1">Atalhos de aporte:</span>
           {[1000, 2000, 3000, 5000, 10000, 20000].map(val => (
             <button
               key={val}
@@ -314,7 +306,7 @@ export const AllocationOptimizer: React.FC<AllocationOptimizerProps> = ({
               className="accent-emerald-600 rounded"
             />
             <span className="text-xs text-zinc-700 font-medium">
-              Priorizar ativos abaixo do <strong>Preço Teto</strong>
+              Priorizar ativos abaixo do <strong>Preço teto</strong>
             </span>
           </label>
         </div>
@@ -336,12 +328,12 @@ export const AllocationOptimizer: React.FC<AllocationOptimizerProps> = ({
       )}
 
       {/* Allocation Recommendations Table */}
-      <div className="bg-white data-grid-border rounded-xl shadow-sm overflow-hidden">
+      <div className="bg-white data-grid-border rounded-xl overflow-hidden">
         <div className="p-4 bg-zinc-50 border-b border-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="font-serif italic text-lg text-zinc-900">Sugestão de Compra para o Aporte</h3>
-            <p className="text-[10px] uppercase tracking-wider text-zinc-400 font-mono">
-              Teto de Bazin com yield mínimo de {num(minYield, 1)}% · média de 5 anos
+            <h3 className="font-semibold tracking-tight text-lg text-zinc-900">Sugestão de compra para o aporte</h3>
+            <p className="text-xs text-zinc-400">
+              Teto de Bazin pela média de 5 anos, com yield mínimo de {num(minYield, 1)}%
             </p>
           </div>
 
@@ -352,7 +344,7 @@ export const AllocationOptimizer: React.FC<AllocationOptimizerProps> = ({
               value={newTickerInput}
               onChange={(e) => setNewTickerInput(e.target.value.toUpperCase())}
               onKeyDown={(e) => e.key === 'Enter' && handleAddTicker()}
-              className="px-3 py-1.5 bg-white border border-zinc-200 rounded-lg font-mono text-xs uppercase w-44 outline-none focus:ring-1 focus:ring-emerald-500"
+              className="px-3 py-1.5 bg-white border border-zinc-200 rounded-lg text-xs w-44 outline-none focus:ring-1 focus:ring-emerald-500"
             />
             <button
               onClick={handleAddTicker}
@@ -368,16 +360,16 @@ export const AllocationOptimizer: React.FC<AllocationOptimizerProps> = ({
         <div className="overflow-x-auto">
           <table className="w-full text-left font-mono text-xs">
             <thead>
-              <tr className="border-b border-zinc-200 bg-zinc-50/50 text-[10px] text-zinc-400 uppercase font-bold tracking-wider">
+              <tr className="border-b border-zinc-200 bg-zinc-50/50 text-xs text-zinc-400 font-semibold">
                 <th className="py-3 px-4">Ativo</th>
-                <th className="py-3 px-3">Cotação Atual</th>
-                <th className="py-3 px-3">Cotas Atuais</th>
+                <th className="py-3 px-3">Cotação atual</th>
+                <th className="py-3 px-3">Cotas atuais</th>
                 <th className="py-3 px-3">Meta (%)</th>
-                <th className="py-3 px-3">Alocação Atual</th>
+                <th className="py-3 px-3">Alocação atual</th>
                 <th className="py-3 px-3">Teto Bazin</th>
-                <th className="py-3 px-3 bg-emerald-50/70 text-emerald-900 font-bold">Comprar Agora</th>
-                <th className="py-3 px-3 bg-emerald-50/70 text-emerald-900 font-bold">Total a Gastar</th>
-                <th className="py-3 px-3">Nova Alocação</th>
+                <th className="py-3 px-3 bg-emerald-50/70 text-emerald-900 font-bold">Comprar agora</th>
+                <th className="py-3 px-3 bg-emerald-50/70 text-emerald-900 font-bold">Total a gastar</th>
+                <th className="py-3 px-3">Nova alocação</th>
                 <th className="py-3 px-4 text-right">Remover</th>
               </tr>
             </thead>
@@ -477,15 +469,15 @@ export const AllocationOptimizer: React.FC<AllocationOptimizerProps> = ({
         <div className="p-4 bg-emerald-50/60 border-t border-emerald-100 text-zinc-900 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-6 text-xs font-mono">
             <div>
-              <span className="text-[10px] uppercase font-bold text-zinc-500 block">Total do Aporte</span>
+              <span className="text-xs font-semibold text-zinc-500 block">Total do aporte</span>
               <span className="text-lg font-bold">{brl(optimization.totalContribution)}</span>
             </div>
             <div>
-              <span className="text-[10px] uppercase font-bold text-emerald-700 block">Total Efetivamente Alocado</span>
+              <span className="text-xs font-semibold text-emerald-700 block">Total efetivamente alocado</span>
               <span className="text-lg font-bold text-emerald-700">{brl(optimization.allocatedAmount)}</span>
             </div>
             <div>
-              <span className="text-[10px] uppercase font-bold text-zinc-500 block">Sobra em Caixa</span>
+              <span className="text-xs font-semibold text-zinc-500 block">Sobra em caixa</span>
               <span className="text-lg font-bold text-zinc-700">{brl(optimization.residualCash)}</span>
             </div>
           </div>
@@ -493,10 +485,10 @@ export const AllocationOptimizer: React.FC<AllocationOptimizerProps> = ({
           <button
             onClick={handleApply}
             disabled={optimization.allocatedAmount <= 0}
-            className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs uppercase tracking-widest rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-30 shadow-md"
+            className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-30 shadow-md"
           >
             <CheckCircle2 className="w-4 h-4" />
-            Efetivar Compras no Portfólio
+            Efetivar compras no portfólio
           </button>
         </div>
       </div>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
-import { HelpCircle, AlertTriangle, RefreshCw, BarChart3, Globe, Sparkles } from 'lucide-react';
+import { HelpCircle, AlertTriangle, RefreshCw, BarChart3, Globe } from 'lucide-react';
 import { StockData, ValuationResult, PortfolioItem } from './types';
 import { Glossary } from './components/Glossary';
 import { OpportunityRadar } from './components/OpportunityRadar';
@@ -146,6 +146,20 @@ export function App() {
       }
     }
   }, [user?.id]);
+
+  // Corrigido: mudar a margem (ou o yield) no perfil só valia depois de sair e entrar de novo
+  const profileMargin = user?.profile.defaultMarginOfSafety;
+  const profileYield = user?.profile.defaultMinYield;
+  const firstProfileSync = React.useRef(true);
+  useEffect(() => {
+    if (firstProfileSync.current) { firstProfileSync.current = false; return; } // a carga inicial já é tratada acima
+    if (!profileMargin && !profileYield) return;
+    setStock(prev => ({
+      ...prev,
+      marginOfSafety: profileMargin ?? prev.marginOfSafety,
+      minYield: profileYield || prev.minYield,
+    }));
+  }, [profileMargin, profileYield]);
 
   // Ao abrir o app: confere os alertas de preço de toda a carteira (antes só ao abrir cada ação)
   useEffect(() => {
@@ -381,7 +395,7 @@ export function App() {
       {triggeredAlerts.length > 0 && (
         <div role="alert" className="bg-amber-50 border-b border-amber-200 text-amber-900 py-2 px-4 text-center text-xs font-semibold flex items-center justify-center gap-4">
           <AlertTriangle className="w-4 h-4" />
-          <span>Alerta de Preço Atingido: {triggeredAlerts.join(', ')}</span>
+          <span>Alerta de preço atingido: {triggeredAlerts.join(', ')}</span>
           <button 
             onClick={() => setTriggeredAlerts([])}
             className="ml-4 bg-white border border-amber-200 hover:bg-amber-100 px-2 py-0.5 rounded transition-colors"
@@ -400,11 +414,11 @@ export function App() {
                 <BarChart3 className="w-5 h-5" />
               </div>
               <div>
-                <h1 className="text-xl font-bold tracking-tight text-zinc-950 uppercase font-mono">
-                  Valorize AI
+                <h1 className="font-serif font-medium text-2xl leading-none text-zinc-950">
+                  Valorize
                 </h1>
-                <p className="text-[10px] font-mono text-zinc-400 uppercase tracking-widest">
-                  Graham & Bazin Institutional Terminal
+                <p className="text-xs text-zinc-500 mt-1 whitespace-nowrap">
+                  Ações pelos métodos de Graham e Bazin
                 </p>
               </div>
             </div>
@@ -437,7 +451,7 @@ export function App() {
 
             <button 
               onClick={() => setIsDirectoryOpen(true)}
-              className="hidden md:flex items-center gap-1.5 px-3 py-2 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 rounded-lg transition-all text-xs font-bold uppercase tracking-tight"
+              className="hidden md:flex items-center gap-1.5 px-3 py-2 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 rounded-lg transition-all text-xs font-semibold"
             >
               <Globe className="w-3.5 h-3.5" />
               Bolsa
@@ -464,7 +478,7 @@ export function App() {
             <button 
               onClick={() => setIsGlossaryOpen(true)}
               className="p-2 bg-zinc-100 rounded-lg hover:bg-zinc-200 text-zinc-600 transition-colors"
-              title="Manual e Glossário de Métodos"
+              title="Manual e glossário de métodos"
               aria-label="Abrir guia e glossário"
             >
               <HelpCircle className="w-4 h-4" />
@@ -476,7 +490,7 @@ export function App() {
                 <button
                   onClick={() => setActiveTab('cadastro')}
                   className="flex items-center gap-2 px-3 py-1.5 bg-zinc-100 hover:bg-zinc-200 text-zinc-900 rounded-lg transition-colors border border-zinc-200"
-                  title="Acessar Perfil do Investidor e Metas"
+                  title="Acessar perfil do investidor e metas"
                 >
                   <div className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 font-mono font-bold text-xs flex items-center justify-center">
                     {user.profile.name.substring(0, 1).toUpperCase()}
@@ -498,7 +512,7 @@ export function App() {
                     setAuthModalMode('login');
                     setIsAuthModalOpen(true);
                   }}
-                  className="px-2.5 py-1.5 text-zinc-700 hover:text-zinc-950 hover:bg-zinc-100 rounded-lg text-xs font-mono font-bold uppercase tracking-tight transition-colors"
+                  className="px-2.5 py-1.5 text-zinc-700 hover:text-zinc-950 hover:bg-zinc-100 rounded-lg text-xs font-semibold transition-colors"
                 >
                   Entrar
                 </button>
@@ -507,10 +521,9 @@ export function App() {
                     setAuthModalMode('register');
                     setIsAuthModalOpen(true);
                   }}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-mono font-bold uppercase tracking-tight shadow-xs transition-all"
+                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-xs font-semibold transition-colors"
                 >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  Cadastrar
+                  Criar conta
                 </button>
               </div>
             )}
@@ -542,20 +555,14 @@ export function App() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
         {/* Guest Onboarding Banner */}
         {!isAuthenticated && !hasDismissedGuestBanner && (
-          <div className="mb-6 p-4 sm:p-5 bg-gradient-to-r from-emerald-50 via-white to-emerald-50/40 text-zinc-900 rounded-2xl shadow-sm border border-emerald-100 flex flex-col md:flex-row md:items-center justify-between gap-4 animate-in fade-in">
+          <div className="mb-6 p-4 sm:p-5 bg-emerald-50/70 text-zinc-900 rounded-lg border border-emerald-100 flex flex-col md:flex-row md:items-center justify-between gap-4 animate-in fade-in">
             <div className="flex items-center gap-3.5">
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center shrink-0">
-                <Sparkles className="w-5 h-5" />
-              </div>
               <div>
                 <div className="text-sm font-semibold text-zinc-900 flex items-center gap-2">
-                  Crie seu Cadastro para Usar Todos os Recursos do App
-                  <span className="text-[10px] bg-emerald-100 text-emerald-700 font-mono px-2 py-0.5 rounded border border-emerald-200">
-                    Gratuito
-                  </span>
+                  Crie uma conta gratuita para salvar sua carteira
                 </div>
                 <div className="text-xs text-zinc-600 mt-0.5 max-w-2xl">
-                  Salve sua carteira de ações na B3, receba alertas de Preço Teto de Décio Bazin e Graham, defina metas de renda passiva e personalize sua margem de segurança.
+                  Com a conta você recebe alertas de preço, define metas de renda e guarda sua margem de segurança. Tudo fica salvo neste aparelho.
                 </div>
               </div>
             </div>
@@ -566,18 +573,18 @@ export function App() {
                   setAuthModalMode('register');
                   setIsAuthModalOpen(true);
                 }}
-                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-mono font-bold uppercase tracking-wider rounded-xl transition-all shadow-sm"
+                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-md transition-colors"
               >
-                Cadastrar Agora
+                Criar conta
               </button>
               <button
                 onClick={() => {
                   setAuthModalMode('login');
                   setIsAuthModalOpen(true);
                 }}
-                className="px-3.5 py-2 bg-white border border-zinc-200 hover:bg-zinc-50 text-zinc-700 text-xs font-mono font-bold uppercase tracking-wider rounded-xl transition-colors"
+                className="px-3.5 py-2 bg-white border border-zinc-200 hover:bg-zinc-50 text-zinc-700 text-sm font-semibold rounded-md transition-colors"
               >
-                Já Tenho Conta
+                Já tenho conta
               </button>
               <button
                 onClick={() => setHasDismissedGuestBanner(true)}
@@ -592,12 +599,12 @@ export function App() {
 
         {/* Loading Overlay / Progress Notification */}
         {isFetching && (
-          <div role="status" className="mb-6 p-4 bg-white border border-zinc-200 text-zinc-700 rounded-xl shadow-sm flex items-center justify-between font-mono text-xs animate-in fade-in">
+          <div role="status" className="mb-6 p-4 bg-white border border-zinc-200 text-zinc-700 rounded-xl flex items-center justify-between font-mono text-xs animate-in fade-in">
             <div className="flex items-center gap-3">
               <RefreshCw className="w-4 h-4 animate-spin text-emerald-600" />
               <span>{loadingMessage || "Atualizando dados da B3..."}</span>
             </div>
-            <span className="text-[10px] text-zinc-500 uppercase tracking-widest">Consultando fontes</span>
+            <span className="text-xs text-zinc-500">Consultando fontes</span>
           </div>
         )}
 
@@ -625,22 +632,22 @@ export function App() {
         {/* TAB 2: RAIO-X DO ATIVO */}
         {activeTab === 'raio-x' && (
           <div className="space-y-8">
-            <section className="bg-white data-grid-border rounded-xl p-5 sm:p-6 shadow-sm">
+            <section className="bg-white data-grid-border rounded-xl p-5 sm:p-6">
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 mb-3">
                 <div>
-                  <h2 className="font-serif italic text-xl text-zinc-900">Régua de valor de {stock.ticker}</h2>
+                  <h2 className="font-serif font-medium text-xl text-zinc-900">Régua de valor de {stock.ticker}</h2>
                   <p className="text-xs text-zinc-500">Onde a cotação está em relação aos alvos de Graham e Bazin.</p>
                 </div>
                 <button onClick={() => setActiveTab('laboratorio')} className="text-xs font-bold text-emerald-700 hover:underline self-start">
-                  Abrir no Laboratório
+                  Abrir no laboratório
                 </button>
               </div>
               <DataQualityNote stock={stock} />
               <PriceRuler
                 price={stock.currentPrice}
                 tracks={[
-                  { label: 'Graham — preço justo', entry: results.grahamEntryPrice, target: results.grahamFairPrice },
-                  { label: `Bazin — preço teto (${bazinMode === '5y' ? 'média 5a' : '12m'})`, entry: results.bazinEntryPrice, target: results.bazinCeilingPrice },
+                  { label: 'Preço justo (Graham)', entry: results.grahamEntryPrice, target: results.grahamFairPrice },
+                  { label: `Preço teto Bazin (${bazinMode === '5y' ? 'média 5a' : '12m'})`, entry: results.bazinEntryPrice, target: results.bazinCeilingPrice },
                 ]}
               />
             </section>
@@ -677,10 +684,10 @@ export function App() {
         {/* TAB 3: CALCULADORA INTERATIVA */}
         {activeTab === 'calculadora' && (
           <div className="space-y-8">
-            <div className="bg-white data-grid-border p-6 rounded-xl shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="pt-1 pb-2 flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div>
-                <h2 className="font-serif italic text-2xl text-zinc-900 tracking-tight">
-                  Calculadora Fundamentalista Graham & Bazin
+                <h2 className="font-serif font-medium text-[1.75rem] leading-tight text-zinc-900">
+                  Calculadora fundamentalista Graham & Bazin
                 </h2>
                 <p className="text-xs text-zinc-500 mt-1">
                   Ajuste os parâmetros livres para calcular preços justos, margens de segurança e tetos de compra.
@@ -689,14 +696,14 @@ export function App() {
 
               {/* Mode Toggle */}
               <div className="flex items-center gap-2 bg-zinc-100 p-1 rounded-lg border border-zinc-200">
-                <span className="text-[10px] font-mono uppercase text-zinc-500 font-bold px-2">Base Bazin:</span>
+                <span className="text-xs text-zinc-500 font-semibold px-2">Base Bazin:</span>
                 <button
                   onClick={() => setBazinMode('5y')}
                   className={`px-2.5 py-1 rounded text-xs font-mono font-bold transition-all ${
                     bazinMode === '5y' ? 'bg-white text-emerald-800 shadow-sm ring-1 ring-emerald-200' : 'text-zinc-600'
                   }`}
                 >
-                  Média 5 Anos ({brl((stock.avgDividends5y || stock.dividends))})
+                  Média 5 anos ({brl((stock.avgDividends5y || stock.dividends))})
                 </button>
                 <button
                   onClick={() => setBazinMode('12m')}
@@ -711,13 +718,13 @@ export function App() {
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               {/* Inputs */}
-              <div className="lg:col-span-4 bg-white data-grid-border p-6 rounded-xl shadow-sm space-y-4">
-                <h3 className="font-serif italic text-lg text-zinc-900 pb-3 border-b border-zinc-100">
-                  Dados do Ativo ({stock.ticker})
+              <div className="lg:col-span-4 bg-white data-grid-border p-6 rounded-xl space-y-4">
+                <h3 className="font-semibold tracking-tight text-lg text-zinc-900 pb-3 border-b border-zinc-100">
+                  Dados do ativo ({stock.ticker})
                 </h3>
 
                 <div>
-                  <label className="text-[10px] uppercase font-bold text-zinc-400 block mb-1">Preço Atual</label>
+                  <label className="text-xs font-semibold text-zinc-400 block mb-1">Preço atual</label>
                   <div className="relative">
                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono text-zinc-400">R$</span>
                     <input
@@ -733,7 +740,7 @@ export function App() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[10px] uppercase font-bold text-zinc-400 block mb-1">LPA</label>
+                    <label className="text-xs font-semibold text-zinc-400 block mb-1">LPA</label>
                     <input
                       type="number"
                       step="0.01"
@@ -744,7 +751,7 @@ export function App() {
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] uppercase font-bold text-zinc-400 block mb-1">VPA</label>
+                    <label className="text-xs font-semibold text-zinc-400 block mb-1">VPA</label>
                     <input
                       type="number"
                       step="0.01"
@@ -758,7 +765,7 @@ export function App() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[10px] uppercase font-bold text-zinc-400 block mb-1">Proventos 12m</label>
+                    <label className="text-xs font-semibold text-zinc-400 block mb-1">Proventos 12m</label>
                     <input
                       type="number"
                       step="0.01"
@@ -769,7 +776,7 @@ export function App() {
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] uppercase font-bold text-zinc-400 block mb-1">Média 5 Anos</label>
+                    <label className="text-xs font-semibold text-zinc-400 block mb-1">Média 5 anos</label>
                     <input
                       type="number"
                       step="0.01"
@@ -784,7 +791,7 @@ export function App() {
                 <div className="pt-3 border-t border-zinc-100 space-y-3">
                   <div>
                     <div className="flex justify-between mb-1">
-                      <span className="text-[10px] uppercase font-bold text-zinc-400">Margem de Segurança</span>
+                      <span className="text-xs font-semibold text-zinc-400">Margem de segurança</span>
                       <span className="font-mono text-xs font-bold text-zinc-900">{stock.marginOfSafety}%</span>
                     </div>
                     <input
@@ -801,7 +808,7 @@ export function App() {
 
                   <div>
                     <div className="flex justify-between mb-1">
-                      <span className="text-[10px] uppercase font-bold text-zinc-400">Yield Mínimo Desejado</span>
+                      <span className="text-xs font-semibold text-zinc-400">Yield mínimo desejado</span>
                       <span className="font-mono text-xs font-bold text-emerald-700">{stock.minYield}%</span>
                     </div>
                     <input
@@ -822,7 +829,7 @@ export function App() {
               <div className="lg:col-span-8 space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <ValuationDisplay 
-                    title="Valor Intrínseco"
+                    title="Valor intrínseco"
                     method="Graham"
                     fairPrice={results.grahamFairPrice}
                     entryPrice={results.grahamEntryPrice}
@@ -834,7 +841,7 @@ export function App() {
                   />
 
                   <ValuationDisplay 
-                    title={`Preço Teto (${bazinMode === '5y' ? 'Média 5a' : '12m'})`}
+                    title={`Preço teto (${bazinMode === '5y' ? 'Média 5a' : '12m'})`}
                     method="Bazin"
                     fairPrice={results.bazinCeilingPrice}
                     entryPrice={results.bazinEntryPrice}

@@ -59,18 +59,18 @@ export const ValuationDisplay: React.FC<ValuationDisplayProps> = ({
   const ratio = (v: number) => (fairPrice > 0 ? Math.min(100, Math.max(0, (v / fairPrice) * 100)) : 0);
 
   return (
-    <div className="bg-white data-grid-border p-6 rounded-lg shadow-sm flex flex-col h-full relative overflow-hidden">
+    <div className="bg-white data-grid-border p-6 rounded-lg flex flex-col h-full relative overflow-hidden">
       {portfolioInfo && (
-        <div className="absolute top-0 right-0 bg-emerald-50 text-emerald-800 border-b border-l border-emerald-100 px-3 py-1 text-[10px] font-bold uppercase tracking-widest rounded-bl-lg flex items-center gap-2">
+        <div className="absolute top-0 right-0 bg-emerald-50 text-emerald-800 border-b border-l border-emerald-100 px-3 py-1 text-xs font-semibold rounded-bl-lg flex items-center gap-2">
           <Briefcase className="w-2.5 h-2.5" />
-          No Portfólio
+          No portfólio
         </div>
       )}
       
       <div className="flex justify-between items-start mb-6">
         <div>
-          <h3 className="font-serif italic text-xl mb-1">{title}</h3>
-          <p className="text-[10px] uppercase tracking-widest text-zinc-400 font-mono">{method} Method</p>
+          <h3 className="font-semibold tracking-tight text-xl mb-1">{title}</h3>
+          <p className="text-xs text-zinc-400">{method} Method</p>
         </div>
         <div className={cn(
           "flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold tracking-tighter",
@@ -82,13 +82,13 @@ export const ValuationDisplay: React.FC<ValuationDisplayProps> = ({
       </div>
 
       {portfolioInfo && (
-        <div className="mb-6 p-3 bg-zinc-50 rounded border border-zinc-100 flex items-center justify-between">
+        <div className="mb-6 p-3 bg-zinc-50 rounded flex items-center justify-between">
           <div>
-            <span className="text-[10px] uppercase font-bold text-zinc-400 block">Seu Preço Médio</span>
+            <span className="text-xs font-semibold text-zinc-400 block">Seu preço médio</span>
             <span className="font-mono font-bold text-zinc-900">{brl(portfolioInfo.purchasePrice)}</span>
           </div>
           <div className="text-right">
-            <span className="text-[10px] uppercase font-bold text-zinc-400 block">Performance</span>
+            <span className="text-xs font-semibold text-zinc-400 block">Performance</span>
             <div className={cn(
               "flex items-center gap-1 font-mono font-bold text-xs",
               portfolioPerformance >= 0 ? "text-emerald-600" : "text-rose-600"
@@ -102,13 +102,13 @@ export const ValuationDisplay: React.FC<ValuationDisplayProps> = ({
 
       <div className="grid grid-cols-2 gap-4 mb-6">
         <div className="border-r border-zinc-100 pr-4">
-          <span className="col-header block mb-1">Preço Justo / Teto</span>
+          <span className="col-header block mb-1">Preço justo / teto</span>
           <span className="data-value text-2xl font-bold">
             R$ {fairPrice.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </span>
         </div>
         <div className="pl-2">
-          <span className="col-header block mb-1">Preço de Entrada</span>
+          <span className="col-header block mb-1">Preço de entrada</span>
           <span className="data-value text-2xl font-bold text-emerald-700">
             R$ {entryPrice.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </span>
@@ -117,7 +117,7 @@ export const ValuationDisplay: React.FC<ValuationDisplayProps> = ({
 
       <div className="flex-grow">
         <div className="flex items-center justify-between mb-2">
-          <span className="col-header">Potencial de Upside</span>
+          <span className="col-header">Potencial de upside</span>
           <div className={cn(
             "flex items-center gap-1 font-mono font-bold",
             upside > 0 ? "text-emerald-600" : "text-rose-600"
@@ -136,7 +136,7 @@ export const ValuationDisplay: React.FC<ValuationDisplayProps> = ({
           <div 
             className="absolute w-1 h-4 bg-zinc-700 top-1/2 -translate-y-1/2 z-10"
             style={{ left: `${ratio(currentPrice)}%` }}
-            title="Preço Atual"
+            title="Preço atual"
           />
         </div>
       </div>

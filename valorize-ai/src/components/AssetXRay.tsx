@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Calendar, ShieldCheck, CheckCircle2, AlertTriangle, Coins, Sparkles, Briefcase } from 'lucide-react';
+import { Calendar, ShieldCheck, CheckCircle2, AlertTriangle, Coins, Briefcase } from 'lucide-react';
 import {
   Bar,
   CartesianGrid,
@@ -71,13 +71,13 @@ export const AssetXRay: React.FC<AssetXRayProps> = ({
     return [
       {
         id: 1,
-        title: `Dividend Yield ≥ ${minYield}% (Regra de Ouro)`,
+        title: `Dividend yield ≥ ${minYield}% (Regra de Ouro)`,
         desc: `O retorno anual em proventos é de ${num(currentDy, 1)}%, ${dyAboveMin ? 'atendendo' : 'abaixo do'} patamar de ${minYield}%.`,
         passed: dyAboveMin
       },
       {
         id: 2,
-        title: "Histórico Consistente em 5 Anos",
+        title: "Histórico consistente em 5 anos",
         desc: hasHistory
           ? `Pagou proventos em ${dividendHistory.filter(d => d.amount > 0).length} dos últimos ${dividendHistory.length} anos.`
           : 'Histórico de proventos indisponível para este ativo.',
@@ -85,7 +85,7 @@ export const AssetXRay: React.FC<AssetXRayProps> = ({
       },
       {
         id: 3,
-        title: "Cotação Abaixo do Preço Teto Bazin",
+        title: "Cotação abaixo do preço teto Bazin",
         desc: `Cotação de ${brl(stock.currentPrice)} vs Teto Bazin de ${brl(activeCeilingPrice)}.`,
         passed: activeCeilingPrice > 0 && priceBelowCeiling
       },
@@ -137,18 +137,17 @@ export const AssetXRay: React.FC<AssetXRayProps> = ({
   return (
     <div className="space-y-6">
       {/* Asset Hero Header */}
-      <div className="bg-white data-grid-border p-6 rounded-xl shadow-sm">
+      <div className="bg-white data-grid-border p-6 rounded-xl">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-zinc-100">
           <div>
             <div className="flex items-center gap-2">
               <span className="font-mono text-2xl font-bold text-zinc-900 tracking-tight">{stock.ticker}</span>
-              <span className="text-xs uppercase font-bold px-2 py-0.5 bg-zinc-100 text-zinc-700 rounded">
+              <span className="text-xs font-semibold px-2 py-0.5 bg-zinc-100 text-zinc-700 rounded">
                 {stock.sector?.sectorName || "B3 Brasil"}
               </span>
               {activeUpsideBazin > 0 && grahamUpside > 0 && (
-                <span className="text-xs font-bold uppercase tracking-tight px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded flex items-center gap-1">
-                  <Sparkles className="w-3 h-3" />
-                  Margem Dupla
+                <span className="text-xs font-semibold px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded flex items-center gap-1">
+                  Margem dupla
                 </span>
               )}
             </div>
@@ -166,13 +165,13 @@ export const AssetXRay: React.FC<AssetXRayProps> = ({
               <Briefcase className="w-4 h-4" /> Adicionar à carteira
             </button>
             <div className="text-right">
-              <span className="text-[10px] uppercase font-bold text-zinc-400 block font-mono">Cotação Atual</span>
+              <span className="text-xs font-semibold text-zinc-400 block">Cotação atual</span>
               <span className="font-mono text-3xl font-bold text-zinc-900">
                 {brl(stock.currentPrice)}
               </span>
             </div>
             <div className="text-right pl-3 border-l border-zinc-200">
-              <span className="text-[10px] uppercase font-bold text-zinc-400 block font-mono">DY Atual</span>
+              <span className="text-xs font-semibold text-zinc-400 block">DY atual</span>
               <span className="font-mono text-xl font-bold text-emerald-600">
                 {num(currentDy, 2)}%
               </span>
@@ -182,28 +181,28 @@ export const AssetXRay: React.FC<AssetXRayProps> = ({
 
         {/* Quick Fundamental Multiples Strip */}
         <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3 pt-4 text-xs font-mono">
-          <div className="bg-zinc-50 p-2.5 rounded-lg border border-zinc-100">
-            <span className="text-[10px] uppercase font-bold text-zinc-400 block">LPA (Lucro/Ação)</span>
+          <div className="bg-zinc-50 p-2.5 rounded-lg">
+            <span className="text-xs font-semibold text-zinc-400 block">LPA (lucro por ação)</span>
             <span className="text-sm font-bold text-zinc-900">{brl(stock.lpa)}</span>
           </div>
-          <div className="bg-zinc-50 p-2.5 rounded-lg border border-zinc-100">
-            <span className="text-[10px] uppercase font-bold text-zinc-400 block">VPA (Patr./Ação)</span>
+          <div className="bg-zinc-50 p-2.5 rounded-lg">
+            <span className="text-xs font-semibold text-zinc-400 block">VPA (patrimônio por ação)</span>
             <span className="text-sm font-bold text-zinc-900">{brl(stock.vpa)}</span>
           </div>
-          <div className="bg-zinc-50 p-2.5 rounded-lg border border-zinc-100">
-            <span className="text-[10px] uppercase font-bold text-zinc-400 block">P/L</span>
+          <div className="bg-zinc-50 p-2.5 rounded-lg">
+            <span className="text-xs font-semibold text-zinc-400 block">P/L</span>
             <span className="text-sm font-bold text-zinc-900">{stock.pl ? num(stock.pl, 1) : (stock.lpa > 0 ? num((stock.currentPrice / stock.lpa), 1) : '-')}</span>
           </div>
-          <div className="bg-zinc-50 p-2.5 rounded-lg border border-zinc-100">
-            <span className="text-[10px] uppercase font-bold text-zinc-400 block">P/VP</span>
+          <div className="bg-zinc-50 p-2.5 rounded-lg">
+            <span className="text-xs font-semibold text-zinc-400 block">P/VP</span>
             <span className="text-sm font-bold text-zinc-900">{stock.pvp ? num(stock.pvp, 2) : (stock.vpa > 0 ? num((stock.currentPrice / stock.vpa), 2) : '-')}</span>
           </div>
-          <div className="bg-zinc-50 p-2.5 rounded-lg border border-zinc-100">
-            <span className="text-[10px] uppercase font-bold text-zinc-400 block">Proventos 12m</span>
+          <div className="bg-zinc-50 p-2.5 rounded-lg">
+            <span className="text-xs font-semibold text-zinc-400 block">Proventos 12m</span>
             <span className="text-sm font-bold text-emerald-700">{brl(stock.dividends)}</span>
           </div>
-          <div className="bg-zinc-50 p-2.5 rounded-lg border border-zinc-100">
-            <span className="text-[10px] uppercase font-bold text-zinc-400 block">Média 5 Anos Bazin</span>
+          <div className="bg-zinc-50 p-2.5 rounded-lg">
+            <span className="text-xs font-semibold text-zinc-400 block">Média 5 anos Bazin</span>
             <span className="text-sm font-bold text-emerald-700">{brl((stock.avgDividends5y || stock.dividends))}</span>
           </div>
         </div>
@@ -212,7 +211,7 @@ export const AssetXRay: React.FC<AssetXRayProps> = ({
       {/* Main 2-Column Valuation Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Method Bazin Card */}
-        <div className="bg-white data-grid-border p-6 rounded-xl shadow-sm flex flex-col justify-between">
+        <div className="bg-white data-grid-border p-6 rounded-xl flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between pb-4 border-b border-zinc-100 mb-4">
               <div className="flex items-center gap-2.5">
@@ -220,8 +219,8 @@ export const AssetXRay: React.FC<AssetXRayProps> = ({
                   <Coins className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-serif italic text-lg text-zinc-900">Preço Teto de Décio Bazin</h3>
-                  <p className="text-[10px] uppercase tracking-wider text-zinc-400 font-mono">Foco em Fluxo de Renda Passiva</p>
+                  <h3 className="font-semibold tracking-tight text-lg text-zinc-900">Preço teto de Décio Bazin</h3>
+                  <p className="text-xs text-zinc-400">Foco em fluxo de renda passiva</p>
                 </div>
               </div>
 
@@ -236,7 +235,7 @@ export const AssetXRay: React.FC<AssetXRayProps> = ({
                   }`}
                   title="Média dos últimos 5 anos de dividendos (Recomendado por Bazin)"
                 >
-                  Média 5 Anos
+                  Média 5 anos
                 </button>
                 <button
                   onClick={() => onToggleBazinMode('12m')}
@@ -254,7 +253,7 @@ export const AssetXRay: React.FC<AssetXRayProps> = ({
 
             <div className="bg-zinc-50 border border-zinc-200 p-4 rounded-lg mb-4">
               <div className="flex items-baseline justify-between mb-1">
-                <span className="text-xs uppercase font-bold text-zinc-500 font-mono">Preço Teto Máximo ({minYield}%)</span>
+                <span className="text-xs font-semibold text-zinc-500">Preço teto máximo ({minYield}%)</span>
                 <span className={`text-xs font-mono font-bold ${activeUpsideBazin >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
                   {activeUpsideBazin >= 0 ? '+' : ''}{num(activeUpsideBazin, 1)}% Margem
                 </span>
@@ -263,7 +262,7 @@ export const AssetXRay: React.FC<AssetXRayProps> = ({
                 {brl(activeCeilingPrice)}
               </div>
               <div className="mt-2 text-[10px] text-zinc-500 font-mono flex items-center justify-between border-t border-zinc-200 pt-2">
-                <span>Com Margem de Segurança ({marginOfSafety}%):</span>
+                <span>Com margem de segurança ({marginOfSafety}%):</span>
                 <strong className="text-zinc-900">{brl(activeEntryPriceBazin)}</strong>
               </div>
             </div>
@@ -274,15 +273,15 @@ export const AssetXRay: React.FC<AssetXRayProps> = ({
           </div>
 
           <div className="bg-emerald-50/60 border border-emerald-100 p-3 rounded-lg flex items-center justify-between text-xs font-mono">
-            <span className="text-emerald-800 font-medium">Status no Preço Atual:</span>
+            <span className="text-emerald-800 font-medium">Status no preço atual:</span>
             <span className={`font-bold ${activeUpsideBazin >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
-              {activeUpsideBazin >= 0 ? 'ABAIXO DO TETO (COMPRAR)' : 'ACIMA DO TETO (AGUARDAR)'}
+              {activeUpsideBazin >= 0 ? 'Abaixo do teto: zona de compra' : 'Acima do teto: aguardar'}
             </span>
           </div>
         </div>
 
         {/* Method Benjamin Graham Card */}
-        <div className="bg-white data-grid-border p-6 rounded-xl shadow-sm flex flex-col justify-between">
+        <div className="bg-white data-grid-border p-6 rounded-xl flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between pb-4 border-b border-zinc-100 mb-4">
               <div className="flex items-center gap-2.5">
@@ -290,18 +289,18 @@ export const AssetXRay: React.FC<AssetXRayProps> = ({
                   <ShieldCheck className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-serif italic text-lg text-zinc-900">Preço Justo de Benjamin Graham</h3>
-                  <p className="text-[10px] uppercase tracking-wider text-zinc-400 font-mono">Valor Intrínseco por Lucro e Patrimônio</p>
+                  <h3 className="font-semibold tracking-tight text-lg text-zinc-900">Preço justo de Benjamin Graham</h3>
+                  <p className="text-xs text-zinc-400">Valor intrínseco por lucro e patrimônio</p>
                 </div>
               </div>
-              <span className="text-[10px] font-mono font-bold text-zinc-400 bg-zinc-100 px-2 py-0.5 rounded uppercase">
-                √(22.5 × LPA × VPA)
+              <span className="text-xs font-semibold text-zinc-400 bg-zinc-100 px-2 py-0.5 rounded">
+                √(22,5 × LPA × VPA)
               </span>
             </div>
 
             <div className="bg-zinc-50 border border-zinc-200 p-4 rounded-lg mb-4">
               <div className="flex items-baseline justify-between mb-1">
-                <span className="text-xs uppercase font-bold text-zinc-500 font-mono">Valor Intrínseco Justo</span>
+                <span className="text-xs font-semibold text-zinc-500">Valor intrínseco justo</span>
                 <span className={`text-xs font-mono font-bold ${grahamUpside >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
                   {grahamUpside >= 0 ? '+' : ''}{num(grahamUpside, 1)}% Desconto
                 </span>
@@ -310,7 +309,7 @@ export const AssetXRay: React.FC<AssetXRayProps> = ({
                 {brl(grahamFair)}
               </div>
               <div className="mt-2 text-[10px] text-zinc-500 font-mono flex items-center justify-between border-t border-zinc-200 pt-2">
-                <span>Preço Teto com Margem ({marginOfSafety}%):</span>
+                <span>Preço teto com margem ({marginOfSafety}%):</span>
                 <strong className="text-zinc-900">{brl(grahamEntry)}</strong>
               </div>
             </div>
@@ -321,30 +320,30 @@ export const AssetXRay: React.FC<AssetXRayProps> = ({
           </div>
 
           <div className="bg-blue-50/60 border border-blue-100 p-3 rounded-lg flex items-center justify-between text-xs font-mono">
-            <span className="text-blue-800 font-medium">Status de Valor Intrínseco:</span>
+            <span className="text-blue-800 font-medium">Status de valor intrínseco:</span>
             <span className={`font-bold ${grahamUpside >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
-              {grahamUpside >= 0 ? 'SUBVALORIZADA (DESCONTO)' : 'SOBREVALORIZADA'}
+              {grahamUpside >= 0 ? 'Abaixo do preço justo' : 'Acima do preço justo'}
             </span>
           </div>
         </div>
       </div>
 
       {/* 5-Year Dividend History & Chart */}
-      <div className="bg-white data-grid-border p-6 rounded-xl shadow-sm">
+      <div className="bg-white data-grid-border p-6 rounded-xl">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-zinc-100 mb-6">
           <div className="flex items-center gap-2.5">
             <div className="p-2 bg-emerald-50 text-emerald-700 rounded-lg">
               <Calendar className="w-5 h-5 text-emerald-600" />
             </div>
             <div>
-              <h3 className="font-serif italic text-xl text-zinc-900">Histórico de Proventos dos Últimos 5 Anos</h3>
-              <p className="text-[10px] uppercase tracking-wider text-zinc-400 font-mono">
+              <h3 className="font-semibold tracking-tight text-xl text-zinc-900">Histórico de proventos dos últimos 5 anos</h3>
+              <p className="text-xs text-zinc-400">
                 Análise da consistência de pagamento e evolução dos dividendos por ação
               </p>
             </div>
           </div>
           <div className="bg-zinc-50 border border-zinc-200 px-3 py-1.5 rounded-lg text-xs font-mono">
-            <span className="text-zinc-500">Média 5 Anos: </span>
+            <span className="text-zinc-500">Média 5 anos: </span>
             <strong className="text-emerald-700 font-bold">{brl((stock.avgDividends5y || stock.dividends))} / ano</strong>
           </div>
         </div>
@@ -358,7 +357,7 @@ export const AssetXRay: React.FC<AssetXRayProps> = ({
         {/* Gráfico de proventos: barras por ano, linha da média e DY do ano */}
         <div className="mb-6 bg-zinc-50/70 border border-zinc-200 p-4 rounded-xl">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <span className="text-[11px] uppercase font-bold text-zinc-500 font-mono">Proventos por ano (R$ por ação) e DY do ano</span>
+            <span className="text-[11px] font-semibold text-zinc-500">Proventos por ano (R$ por ação) e DY do ano</span>
             <span className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-zinc-600">
               <span className="flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-sm" style={{ background: CHART.bazin }} />Proventos</span>
               <span className="flex items-center gap-1.5"><i className="w-3 border-t-2 border-dashed" style={{ borderColor: CHART.amber }} />Média 5a</span>
@@ -390,10 +389,10 @@ export const AssetXRay: React.FC<AssetXRayProps> = ({
         <div className="overflow-x-auto">
           <table className="w-full text-left font-mono text-xs">
             <thead>
-              <tr className="border-b border-zinc-200 text-zinc-400 text-[10px] uppercase font-bold">
+              <tr className="border-b border-zinc-200 text-zinc-400 text-xs font-semibold">
                 <th className="py-2.5 px-3">Ano</th>
-                <th className="py-2.5 px-3">Proventos (Dividendos + JCP)</th>
-                <th className="py-2.5 px-3">Yield Histórico Estimado</th>
+                <th className="py-2.5 px-3">Proventos (dividendos + JCP)</th>
+                <th className="py-2.5 px-3">Yield histórico estimado</th>
                 <th className="py-2.5 px-3">Teto Bazin (com base no ano)</th>
                 <th className="py-2.5 px-3 text-right">Consistência</th>
               </tr>
@@ -410,12 +409,12 @@ export const AssetXRay: React.FC<AssetXRayProps> = ({
                     <td className="py-3 px-3 text-zinc-800">{brl(yearCeiling)}</td>
                     <td className="py-3 px-3 text-right">
                       {item.amount > 0 ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded font-bold uppercase">
+                        <span className="inline-flex items-center gap-1 text-xs text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded font-semibold">
                           <CheckCircle2 className="w-3 h-3 text-emerald-600" />
                           Pago
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-[10px] text-zinc-400 bg-zinc-100 px-2 py-0.5 rounded font-bold uppercase">
+                        <span className="inline-flex items-center gap-1 text-xs text-zinc-400 bg-zinc-100 px-2 py-0.5 rounded font-semibold">
                           Sem provento
                         </span>
                       )}
@@ -431,14 +430,14 @@ export const AssetXRay: React.FC<AssetXRayProps> = ({
       </div>
 
       {/* Checklist Décio Bazin & Graham */}
-      <div className="bg-white data-grid-border p-6 rounded-xl shadow-sm">
+      <div className="bg-white data-grid-border p-6 rounded-xl">
         <div className="flex items-center gap-2.5 pb-4 border-b border-zinc-100 mb-4">
           <div className="p-2 bg-amber-50 text-amber-800 rounded-lg">
             <CheckCircle2 className="w-5 h-5 text-amber-700" />
           </div>
           <div>
-            <h3 className="font-serif italic text-xl text-zinc-900">Checklist de Aprovação (Bazin & Graham)</h3>
-            <p className="text-[10px] uppercase tracking-wider text-zinc-400 font-mono">
+            <h3 className="font-semibold tracking-tight text-xl text-zinc-900">Checklist de aprovação (Bazin & Graham)</h3>
+            <p className="text-xs text-zinc-400">
               Critérios clássicos de Décio Bazin e os filtros defensivos de Benjamin Graham
             </p>
           </div>

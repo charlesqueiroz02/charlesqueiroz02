@@ -142,21 +142,13 @@ export const CompoundSimulator: React.FC<CompoundSimulatorProps> = ({ currentSto
   return (
     <div className="space-y-6">
       {/* Hero Header */}
-      <div className="bg-white data-grid-border p-6 rounded-xl shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="pt-1 pb-2 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <div className="p-1.5 bg-emerald-50 text-emerald-700 rounded">
-              <Coins className="w-4 h-4 text-emerald-600" />
-            </div>
-            <span className="text-[10px] font-mono font-bold tracking-widest uppercase text-zinc-400">
-              Planejamento Previdenciário com IPCA Real
-            </span>
-          </div>
-          <h2 className="font-serif italic text-2xl text-zinc-900 tracking-tight">
-            Projeção de Juros Compostos & Bola de Neve
+          <h2 className="font-serif font-medium text-[1.75rem] leading-tight text-zinc-900">
+            Projeção de juros compostos & bola de neve
           </h2>
           <p className="text-xs text-zinc-500 max-w-2xl mt-1">
-            Simule o acúmulo de patrimônio descontando a inflação real (IPCA), descubra seu <strong>Número Mágico</strong> e saiba quando atingirá a independência financeira em dividendos.
+            Simule o acúmulo de patrimônio descontando a inflação real (IPCA), descubra seu <strong>Número mágico</strong> e saiba quando atingirá a independência financeira em dividendos.
           </p>
         </div>
 
@@ -171,7 +163,7 @@ export const CompoundSimulator: React.FC<CompoundSimulatorProps> = ({ currentSto
             }`}
           >
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-            Poder de Compra Real (Descontado IPCA)
+            Poder de compra real (descontado IPCA)
           </button>
           <button
             onClick={() => setViewRealPurchasingPower(false)}
@@ -181,7 +173,7 @@ export const CompoundSimulator: React.FC<CompoundSimulatorProps> = ({ currentSto
                 : 'text-zinc-600 hover:text-zinc-900'
             }`}
           >
-            Valores Nominais
+            Valores nominais
           </button>
         </div>
       </div>
@@ -189,17 +181,17 @@ export const CompoundSimulator: React.FC<CompoundSimulatorProps> = ({ currentSto
       {/* Main Simulator Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Inputs Column */}
-        <div className="lg:col-span-5 bg-white data-grid-border p-6 rounded-xl shadow-sm space-y-5">
+        <div className="lg:col-span-5 bg-white data-grid-border p-6 rounded-xl space-y-5">
           <div className="flex items-center justify-between pb-3 border-b border-zinc-100">
-            <h3 className="font-serif italic text-lg text-zinc-900">Parâmetros da Simulação</h3>
-            <span className="text-[10px] font-mono text-zinc-400 font-bold uppercase">
-              Ativo Base: {currentStock?.ticker || "B3"}
+            <h3 className="font-semibold tracking-tight text-lg text-zinc-900">Parâmetros da simulação</h3>
+            <span className="text-xs text-zinc-400 font-semibold">
+              Ativo base: {currentStock?.ticker || "B3"}
             </span>
           </div>
 
           <div>
             <div className="flex justify-between mb-1.5">
-              <span className="text-[10px] uppercase font-bold text-zinc-500 font-mono">Aporte Inicial</span>
+              <span className="text-xs font-semibold text-zinc-500">Aporte inicial</span>
               <span className="text-xs font-mono font-bold text-zinc-900">R$ {initialInvestment.toLocaleString('pt-BR')}</span>
             </div>
             <input 
@@ -215,7 +207,7 @@ export const CompoundSimulator: React.FC<CompoundSimulatorProps> = ({ currentSto
 
           <div>
             <div className="flex justify-between mb-1.5">
-              <span className="text-[10px] uppercase font-bold text-zinc-500 font-mono">Aporte Mensal</span>
+              <span className="text-xs font-semibold text-zinc-500">Aporte mensal</span>
               <span className="text-xs font-mono font-bold text-zinc-900">R$ {monthlyContribution.toLocaleString('pt-BR')}/mês</span>
             </div>
             <input 
@@ -231,7 +223,7 @@ export const CompoundSimulator: React.FC<CompoundSimulatorProps> = ({ currentSto
 
           <div>
             <div className="flex justify-between mb-1.5">
-              <span className="text-[10px] uppercase font-bold text-zinc-500 font-mono">Dividend Yield Inicial (% a.a.)</span>
+              <span className="text-xs font-semibold text-zinc-500">Dividend yield inicial (% a.a.)</span>
               <span className="text-xs font-mono font-bold text-emerald-700">{dividendYield}% a.a.</span>
             </div>
             <input 
@@ -248,7 +240,7 @@ export const CompoundSimulator: React.FC<CompoundSimulatorProps> = ({ currentSto
           <div className="grid grid-cols-2 gap-4">
             <div>
               <div className="flex justify-between mb-1">
-                <span className="text-[10px] uppercase font-bold text-zinc-500 font-mono" title="Valorização anual esperada das cotações e dos proventos">Crescimento</span>
+                <span className="text-xs font-semibold text-zinc-500" title="Valorização anual esperada das cotações e dos proventos">Crescimento</span>
                 <span className="text-xs font-mono font-bold text-zinc-900">{dividendGrowthRate}% a.a.</span>
               </div>
               <input 
@@ -264,7 +256,7 @@ export const CompoundSimulator: React.FC<CompoundSimulatorProps> = ({ currentSto
 
             <div>
               <div className="flex justify-between mb-1">
-                <span className="text-[10px] uppercase font-bold text-zinc-500 font-mono">Inflação IPCA</span>
+                <span className="text-xs font-semibold text-zinc-500">Inflação IPCA</span>
                 <span className="text-xs font-mono font-bold text-amber-700">{ipcaRate}% a.a.</span>
               </div>
               <input 
@@ -281,7 +273,7 @@ export const CompoundSimulator: React.FC<CompoundSimulatorProps> = ({ currentSto
 
           <div>
             <div className="flex justify-between mb-1.5">
-              <span className="text-[10px] uppercase font-bold text-zinc-500 font-mono">Prazo de Acúmulo</span>
+              <span className="text-xs font-semibold text-zinc-500">Prazo de acúmulo</span>
               <span className="text-xs font-mono font-bold text-zinc-900">{years} anos</span>
             </div>
             <input 
@@ -297,7 +289,7 @@ export const CompoundSimulator: React.FC<CompoundSimulatorProps> = ({ currentSto
 
           <div className="pt-3 border-t border-zinc-100 flex items-center justify-between">
             <div>
-              <span className="text-xs font-bold text-zinc-800 block">Reinvestir Proventos (Bola de Neve)</span>
+              <span className="text-xs font-bold text-zinc-800 block">Reinvestir proventos (bola de neve)</span>
               <span className="text-[10px] text-zinc-400">Juros sobre juros exponencial</span>
             </div>
             <button 
@@ -318,9 +310,9 @@ export const CompoundSimulator: React.FC<CompoundSimulatorProps> = ({ currentSto
         <div className="lg:col-span-7 space-y-6">
           {/* Stat Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="bg-white data-grid-border p-4 rounded-xl shadow-sm">
-              <span className="text-[10px] uppercase tracking-wider text-zinc-400 font-bold font-mono block mb-1">
-                {viewRealPurchasingPower ? 'Patrimônio Real (IPCA)' : 'Patrimônio Nominal'}
+            <div className="bg-white data-grid-border p-4 rounded-xl">
+              <span className="text-xs text-zinc-400 font-semibold block mb-1">
+                {viewRealPurchasingPower ? 'Patrimônio real (IPCA)' : 'Patrimônio nominal'}
               </span>
               <span className="font-mono text-2xl font-bold text-zinc-900 block">
                 R$ {displayedBalance.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}
@@ -330,9 +322,9 @@ export const CompoundSimulator: React.FC<CompoundSimulatorProps> = ({ currentSto
               </span>
             </div>
 
-            <div className="bg-white data-grid-border p-4 rounded-xl shadow-sm">
-              <span className="text-[10px] uppercase tracking-wider text-zinc-400 font-bold font-mono block mb-1">
-                {viewRealPurchasingPower ? 'Renda Real / Mês' : 'Renda Nominal / Mês'}
+            <div className="bg-white data-grid-border p-4 rounded-xl">
+              <span className="text-xs text-zinc-400 font-semibold block mb-1">
+                {viewRealPurchasingPower ? 'Renda real por mês' : 'Renda nominal por mês'}
               </span>
               <span className="font-mono text-2xl font-bold text-emerald-700 block">
                 R$ {displayedMonthlyDiv.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}
@@ -342,9 +334,9 @@ export const CompoundSimulator: React.FC<CompoundSimulatorProps> = ({ currentSto
               </span>
             </div>
 
-            <div className="bg-white data-grid-border p-4 rounded-xl shadow-sm">
-              <span className="text-[10px] uppercase tracking-wider text-zinc-400 font-bold font-mono block mb-1">
-                Total Aportado do Bolso
+            <div className="bg-white data-grid-border p-4 rounded-xl">
+              <span className="text-xs text-zinc-400 font-semibold block mb-1">
+                Total aportado do bolso
               </span>
               <span className="font-mono text-2xl font-bold text-zinc-500 block">
                 R$ {simulation.totalInvested.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}
@@ -356,8 +348,8 @@ export const CompoundSimulator: React.FC<CompoundSimulatorProps> = ({ currentSto
           </div>
 
           {/* Evolução ano a ano (os dados já eram calculados, mas não havia gráfico) */}
-          <div className="bg-white data-grid-border p-5 rounded-xl shadow-sm">
-            <h4 className="font-serif italic text-base text-zinc-900">Evolução do patrimônio</h4>
+          <div className="bg-white data-grid-border p-5 rounded-xl">
+            <h4 className="font-semibold tracking-tight text-base text-zinc-900">Evolução do patrimônio</h4>
             <p className="text-xs text-zinc-500 mb-3">
               {viewRealPurchasingPower ? 'Em poder de compra de hoje (descontada a inflação).' : 'Em valores nominais.'} Passe o dedo ou o mouse para ver a renda de cada ano.
             </p>
@@ -379,7 +371,7 @@ export const CompoundSimulator: React.FC<CompoundSimulatorProps> = ({ currentSto
                     formatter={(v: number, n: string, item: any) => {
                       if (n === 'patrimonio') {
                         const renda = viewRealPurchasingPower ? item.payload.realMonthlyDiv : item.payload.nominalMonthlyDiv;
-                        return [brl(v, 0) + ' · renda ' + brl(renda, 0) + '/mês', 'Patrimônio'];
+                        return [brl(v, 0) + ', renda de ' + brl(renda, 0) + '/mês', 'Patrimônio'];
                       }
                       return [brl(v, 0), 'Do seu bolso'];
                     }} />
@@ -394,32 +386,32 @@ export const CompoundSimulator: React.FC<CompoundSimulatorProps> = ({ currentSto
           </div>
 
           {/* Magic Number Card */}
-          <div className="bg-gradient-to-br from-amber-50/70 to-white text-zinc-900 p-5 rounded-xl shadow-sm border border-amber-100">
+          <div className="bg-amber-50/60 text-zinc-900 p-5 rounded-lg border border-amber-100">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-amber-100 mb-3">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-amber-600" />
-                <h4 className="font-serif italic text-base">O Número Mágico dos Dividendos ({currentStock?.ticker || "Ativo"})</h4>
+                <h4 className="font-semibold tracking-tight text-base">O número mágico dos dividendos ({currentStock?.ticker || "Ativo"})</h4>
               </div>
-              <span className="text-[10px] font-mono font-bold text-amber-600 uppercase tracking-widest bg-amber-100 px-2 py-0.5 rounded">
-                Efeito Bola de Neve
+              <span className="text-xs font-semibold text-amber-600 bg-amber-100 px-2 py-0.5 rounded">
+                Efeito bola de neve
               </span>
             </div>
 
             <p className="text-xs text-zinc-600 leading-relaxed mb-4">
-              O <strong>Número Mágico</strong> ocorre quando os dividendos mensais pagos por uma ação são suficientes para comprar <strong>1 nova ação todo mês</strong> automaticamente sem tirar dinheiro do seu bolso.
+              O <strong>Número mágico</strong> ocorre quando os dividendos mensais pagos por uma ação são suficientes para comprar <strong>1 nova ação todo mês</strong> automaticamente sem tirar dinheiro do seu bolso.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono text-xs">
               <div className="bg-white p-3 rounded-lg border border-zinc-200">
-                <span className="text-[10px] uppercase text-zinc-400 block">Cotas Necessárias</span>
+                <span className="text-xs text-zinc-400 block">Cotas necessárias</span>
                 <span className="text-base font-bold text-zinc-900">{magicNumberShares} ações</span>
               </div>
               <div className="bg-white p-3 rounded-lg border border-zinc-200">
-                <span className="text-[10px] uppercase text-zinc-400 block">Custo Estimado</span>
+                <span className="text-xs text-zinc-400 block">Custo estimado</span>
                 <span className="text-base font-bold text-emerald-600">{brl(magicNumberCost)}</span>
               </div>
               <div className="bg-white p-3 rounded-lg border border-zinc-200">
-                <span className="text-[10px] uppercase text-zinc-400 block">Momento de Atingimento</span>
+                <span className="text-xs text-zinc-400 block">Momento de atingimento</span>
                 <span className="text-base font-bold text-amber-600">
                   {simulation.monthMagicNumberReached 
                     ? `Mês ${simulation.monthMagicNumberReached} (~${Math.ceil(simulation.monthMagicNumberReached / 12)} anos)`
@@ -430,17 +422,17 @@ export const CompoundSimulator: React.FC<CompoundSimulatorProps> = ({ currentSto
           </div>
 
           {/* Milestones Target Progress */}
-          <div className="bg-white data-grid-border p-5 rounded-xl shadow-sm">
-            <h4 className="font-serif italic text-base text-zinc-900 mb-1">
-              Marcos de Renda Passiva Mensal (Poder de Compra Real)
+          <div className="bg-white data-grid-border p-5 rounded-xl">
+            <h4 className="font-semibold tracking-tight text-base text-zinc-900 mb-1">
+              Marcos de renda passiva mensal (poder de compra real)
             </h4>
-            <p className="text-[10px] uppercase font-mono text-zinc-400 tracking-wider mb-4">
+            <p className="text-xs text-zinc-400 mb-4">
               Tempo para atingir metas de renda com base no seu ritmo de aporte
             </p>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
               <div className="bg-zinc-50 border border-zinc-200 p-3 rounded-lg">
-                <span className="text-[10px] uppercase text-zinc-500 font-bold block">1 Salário Mínimo</span>
+                <span className="text-xs text-zinc-500 font-semibold block">1 Salário Mínimo</span>
                 <span className="text-sm font-bold text-zinc-900 block mt-0.5">R$ 1.518/mês</span>
                 <span className="text-[10px] text-emerald-700 font-bold block mt-1">
                   {simulation.milestoneSalaryMonth ? `${Math.ceil(simulation.milestoneSalaryMonth / 12)}º ano` : 'Em mais anos'}
@@ -448,15 +440,15 @@ export const CompoundSimulator: React.FC<CompoundSimulatorProps> = ({ currentSto
               </div>
 
               <div className="bg-zinc-50 border border-zinc-200 p-3 rounded-lg">
-                <span className="text-[10px] uppercase text-zinc-500 font-bold block">R$ 3.000 / mês</span>
-                <span className="text-sm font-bold text-zinc-900 block mt-0.5">Básico Sólido</span>
+                <span className="text-xs text-zinc-500 font-semibold block">R$ 3.000 / mês</span>
+                <span className="text-sm font-bold text-zinc-900 block mt-0.5">Básico sólido</span>
                 <span className="text-[10px] text-emerald-700 font-bold block mt-1">
                   {simulation.milestone3kMonth ? `${Math.ceil(simulation.milestone3kMonth / 12)}º ano` : 'Em mais anos'}
                 </span>
               </div>
 
               <div className="bg-zinc-50 border border-zinc-200 p-3 rounded-lg">
-                <span className="text-[10px] uppercase text-zinc-500 font-bold block">R$ 5.000 / mês</span>
+                <span className="text-xs text-zinc-500 font-semibold block">R$ 5.000 / mês</span>
                 <span className="text-sm font-bold text-zinc-900 block mt-0.5">Independência</span>
                 <span className="text-[10px] text-emerald-700 font-bold block mt-1">
                   {simulation.milestone5kMonth ? `${Math.ceil(simulation.milestone5kMonth / 12)}º ano` : 'Em mais anos'}
@@ -464,8 +456,8 @@ export const CompoundSimulator: React.FC<CompoundSimulatorProps> = ({ currentSto
               </div>
 
               <div className="bg-zinc-50 border border-zinc-200 p-3 rounded-lg">
-                <span className="text-[10px] uppercase text-zinc-500 font-bold block">R$ 10.000 / mês</span>
-                <span className="text-sm font-bold text-zinc-900 block mt-0.5">Liberdade Plena</span>
+                <span className="text-xs text-zinc-500 font-semibold block">R$ 10.000 / mês</span>
+                <span className="text-sm font-bold text-zinc-900 block mt-0.5">Liberdade plena</span>
                 <span className="text-[10px] text-emerald-700 font-bold block mt-1">
                   {simulation.milestone10kMonth ? `${Math.ceil(simulation.milestone10kMonth / 12)}º ano` : 'Em mais anos'}
                 </span>

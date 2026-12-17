@@ -133,21 +133,13 @@ export const OpportunityRadar: React.FC<OpportunityRadarProps> = ({ onSelectStoc
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="bg-white data-grid-border p-6 rounded-xl shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="pt-1 pb-2 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <div className="p-1.5 bg-emerald-50 text-emerald-700 rounded">
-              <Radar className="w-4 h-4 text-emerald-600" />
-            </div>
-            <span className="text-[10px] font-mono font-bold tracking-widest uppercase text-zinc-400">
-              Screener Fundamentalista B3
-            </span>
-          </div>
-          <h2 className="font-serif italic text-2xl text-zinc-900 tracking-tight">
-            Radar de Oportunidades (Graham & Bazin)
+          <h2 className="font-serif font-medium text-[1.75rem] leading-tight text-zinc-900">
+            Radar de oportunidades
           </h2>
-          <p className="text-xs text-zinc-500 max-w-2xl mt-1">
-            Scanner oficial que cruza o <strong>Preço Justo de Graham</strong> (lucro + patrimônio) e o <strong>Preço Teto de Bazin</strong> (método clássico com média de 5 anos de proventos ou 12m).
+          <p className="text-sm text-zinc-600 max-w-2xl mt-1">
+            Compara a cotação de cada ação com o preço justo de Graham (lucro e patrimônio) e o preço teto de Bazin (proventos).
           </p>
         </div>
 
@@ -163,7 +155,7 @@ export const OpportunityRadar: React.FC<OpportunityRadarProps> = ({ onSelectStoc
               }`}
               title="Bazin Clássico: Média dos proventos dos últimos 5 anos (mais conservador e seguro)"
             >
-              Média 5 Anos Bazin
+              Média 5 anos Bazin
             </button>
             <button
               onClick={() => setBazinMode('12m')}
@@ -172,9 +164,9 @@ export const OpportunityRadar: React.FC<OpportunityRadarProps> = ({ onSelectStoc
                   ? 'bg-white text-emerald-800 shadow-sm ring-1 ring-emerald-200'
                   : 'text-zinc-600 hover:text-zinc-900'
               }`}
-              title="Bazin Recente: Dividendos pagos nos últimos 12 meses"
+              title="Bazin recente: dividendos pagos nos últimos 12 meses"
             >
-              Últimos 12 Meses
+              Últimos 12 meses
             </button>
           </div>
 
@@ -208,7 +200,7 @@ export const OpportunityRadar: React.FC<OpportunityRadarProps> = ({ onSelectStoc
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="bg-white data-grid-border p-4 rounded-xl shadow-sm flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+      <div className="bg-white data-grid-border p-4 rounded-xl flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
         {/* Search */}
         <div className="relative flex-grow max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
@@ -231,7 +223,7 @@ export const OpportunityRadar: React.FC<OpportunityRadarProps> = ({ onSelectStoc
               className="bg-transparent font-medium text-zinc-800 outline-none text-xs cursor-pointer"
             >
               {sectors.map(sec => (
-                <option key={sec} value={sec}>{sec}</option>
+                <option key={sec} value={sec}>{sec === 'TODOS' ? 'Todos os setores' : sec}</option>
               ))}
             </select>
           </div>
@@ -245,7 +237,7 @@ export const OpportunityRadar: React.FC<OpportunityRadarProps> = ({ onSelectStoc
             }`}
           >
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-            Com Margem Dupla
+            Com margem dupla
           </button>
 
           <button
@@ -270,8 +262,8 @@ export const OpportunityRadar: React.FC<OpportunityRadarProps> = ({ onSelectStoc
       )}
 
       {view === 'mapa' && (
-        <section className="bg-white data-grid-border rounded-xl p-4 sm:p-5 shadow-sm" aria-labelledby="map-title">
-          <h3 id="map-title" className="font-serif italic text-lg text-zinc-900 mb-1">Mapa de oportunidades</h3>
+        <section className="bg-white data-grid-border rounded-xl p-4 sm:p-5" aria-labelledby="map-title">
+          <h3 id="map-title" className="font-semibold tracking-tight text-lg text-zinc-900 mb-1">Mapa de oportunidades</h3>
           {loading ? (
             <div className="py-16 text-center text-xs text-zinc-500"><RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2" />Carregando…</div>
           ) : (
@@ -322,11 +314,11 @@ export const OpportunityRadar: React.FC<OpportunityRadarProps> = ({ onSelectStoc
         })}
       </div>
 
-      <div className="hidden md:block bg-white data-grid-border rounded-xl shadow-sm overflow-hidden">
+      <div className="hidden md:block bg-white data-grid-border rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left font-mono">
             <thead>
-              <tr className="border-b border-zinc-200 bg-zinc-50/80 text-[10px] text-zinc-400 uppercase font-bold tracking-wider">
+              <tr className="border-b border-zinc-200 bg-zinc-50/80 text-xs text-zinc-400 font-semibold">
                 <th className="py-3 px-4">Ativo</th>
                 <th className="py-3 px-3 cursor-pointer hover:text-zinc-700" onClick={() => toggleSort('score')} title="Nota Valorize 0–100">
                   <div className="flex items-center gap-1">
@@ -334,10 +326,10 @@ export const OpportunityRadar: React.FC<OpportunityRadarProps> = ({ onSelectStoc
                     <ArrowUpDown className="w-3 h-3" />
                   </div>
                 </th>
-                <th className="py-3 px-3">Preço Atual</th>
+                <th className="py-3 px-3">Preço atual</th>
                 <th className="py-3 px-3 cursor-pointer hover:text-zinc-700" onClick={() => toggleSort('dy')}>
                   <div className="flex items-center gap-1">
-                    <span>DY Real</span>
+                    <span>DY real</span>
                     <ArrowUpDown className="w-3 h-3" />
                   </div>
                 </th>
@@ -360,7 +352,7 @@ export const OpportunityRadar: React.FC<OpportunityRadarProps> = ({ onSelectStoc
                     <ArrowUpDown className="w-3 h-3" />
                   </div>
                 </th>
-                <th className="py-3 px-3">Veredito / Status</th>
+                <th className="py-3 px-3">Veredito / status</th>
                 <th className="py-3 px-4 text-right">Ação</th>
               </tr>
             </thead>
@@ -399,13 +391,13 @@ export const OpportunityRadar: React.FC<OpportunityRadarProps> = ({ onSelectStoc
                           <div className="flex items-center gap-1.5">
                             <span className="font-bold text-zinc-900 text-sm">{stk.ticker}</span>
                             {isCurrent && (
-                              <span className="text-[10px] uppercase px-1.5 py-0.2 bg-emerald-600 text-white rounded font-bold">
-                                Ativo Atual
+                              <span className="text-xs px-1.5 py-0.2 bg-emerald-600 text-white rounded font-semibold">
+                                Ativo atual
                               </span>
                             )}
                           </div>
-                          <span className="text-[10px] text-zinc-400 font-sans truncate max-w-[150px]">{stk.name}</span>
-                          <span className="text-[10px] text-zinc-400 uppercase tracking-tighter">{stk.sector.split('/')[0]}</span>
+                          <span className="text-xs text-zinc-600 font-sans truncate max-w-[150px]">{stk.name}</span>
+                          <span className="text-[11px] text-zinc-400">{stk.sector.split('/')[0]}</span>
                         </div>
                       </td>
 
@@ -463,21 +455,21 @@ export const OpportunityRadar: React.FC<OpportunityRadarProps> = ({ onSelectStoc
                       {/* Status Badge */}
                       <td className="py-3 px-3">
                         {bazinUpside > 10 && stk.grahamUpside > 15 ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-tight text-emerald-800 bg-emerald-100/80 px-2 py-0.5 rounded">
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 bg-emerald-100/80 px-2 py-0.5 rounded">
                             <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                            Margem Dupla
+                            Margem dupla
                           </span>
                         ) : bazinUpside > 0 ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-tight text-teal-800 bg-teal-100/70 px-2 py-0.5 rounded">
-                            Abaixo do Teto
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-teal-800 bg-teal-100/70 px-2 py-0.5 rounded">
+                            Abaixo do teto
                           </span>
                         ) : stk.grahamUpside > 0 ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-tight text-blue-800 bg-blue-100/70 px-2 py-0.5 rounded">
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-800 bg-blue-100/70 px-2 py-0.5 rounded">
                             Desconto Graham
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-tight text-zinc-500 bg-zinc-100 px-2 py-0.5 rounded">
-                            Acima do Teto
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-zinc-500 bg-zinc-100 px-2 py-0.5 rounded">
+                            Acima do teto
                           </span>
                         )}
                       </td>
@@ -509,7 +501,7 @@ export const OpportunityRadar: React.FC<OpportunityRadarProps> = ({ onSelectStoc
             Exibindo <strong>{filteredAndSortedStocks.length}</strong> ativos da B3 classificados pelos métodos clássicos.
           </span>
           <span className="text-[10px] text-zinc-400">
-            Dica: Clique em qualquer linha para abrir a análise detalhada no <strong>Raio-X do Ativo</strong>.
+            Dica: Clique em qualquer linha para abrir a análise detalhada no <strong>Raio-X do ativo</strong>.
           </span>
         </div>
       </div>

@@ -2,7 +2,7 @@
  * Diagnóstico da IA (Gemini): por que a análise não veio e o que fazer.
  * Usado pelo servidor (classificar o erro) e pela tela (mostrar a causa e a solução).
  */
-export type AiReason = 'ok' | 'sem_chave' | 'chave_invalida' | 'modelo' | 'limite' | 'tempo' | 'vazio' | 'bloqueado' | 'outro';
+export type AiReason = 'ok' | 'sem_chave' | 'chave_invalida' | 'modelo' | 'limite' | 'sobrecarga' | 'tempo' | 'vazio' | 'bloqueado' | 'outro';
 
 /** Limpa a chave colada: espaços, quebras de linha, aspas e um "GEMINI_API_KEY=" colado junto. */
 export function cleanApiKey(raw: unknown): string {
@@ -17,6 +17,8 @@ export function cleanApiKey(raw: unknown): string {
 export function classifyAiError(message: string, status?: number): AiReason {
   const m = (message || '').toLowerCase();
   if (/timeout/.test(m)) return 'tempo';
+  // Google sobrecarregado: temporário, não é problema da chave nem do app
+  if (status === 503 || /high demand|overloaded|unavailable|try again later/.test(m)) return 'sobrecarga';
   if (status === 429 || /quota|resource_exhausted|rate limit|too many requests/.test(m)) return 'limite';
   if (/api key not valid|api_key_invalid|invalid api key|api key expired|permission_denied|unauthenticated/.test(m) || status === 401 || status === 403) return 'chave_invalida';
   if (status === 404 || /not found|is not supported|unknown model|models\/.* is not/.test(m)) return 'modelo';
@@ -50,6 +52,10 @@ export const AI_REASON_TEXT: Record<Exclude<AiReason, 'ok'>, { title: string; fi
   limite: {
     title: 'O limite de uso gratuito do Gemini foi atingido.',
     fix: 'Espere alguns minutos (ou até o dia seguinte) ou ative o faturamento no Google AI Studio.',
+  },
+  sobrecarga: {
+    title: 'A IA do Google está sobrecarregada agora (pico de uso).',
+    fix: 'É temporário e não é problema da sua chave: tente de novo em alguns instantes.',
   },
   tempo: {
     title: 'A IA demorou demais para responder.',

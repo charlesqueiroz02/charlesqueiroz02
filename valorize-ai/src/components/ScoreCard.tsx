@@ -24,7 +24,7 @@ export const ScoreCard: React.FC<ScoreCardProps> = ({ total, grade, parts }) => 
   const filled = arc * (total / 100);
 
   return (
-    <div className="bg-white data-grid-border rounded-xl p-5 sm:p-6 shadow-sm">
+    <div className="bg-white data-grid-border rounded-xl p-5 sm:p-6">
       <div className="flex flex-col sm:flex-row gap-6 sm:items-center">
         <div className="relative w-36 h-36 mx-auto sm:mx-0 shrink-0">
           <svg viewBox="0 0 120 120" className="w-full h-full rotate-[135deg]">
@@ -42,7 +42,7 @@ export const ScoreCard: React.FC<ScoreCardProps> = ({ total, grade, parts }) => 
         </div>
 
         <div className="flex-1 min-w-0">
-          <h3 className="font-serif italic text-xl text-zinc-900">Nota Valorize</h3>
+          <h3 className="font-semibold tracking-tight text-xl text-zinc-900">Nota Valorize</h3>
           <p className="text-xs text-zinc-500 mt-0.5 mb-4">
             Soma de seis filtros clássicos de Graham e Bazin. Toque em cada linha para ver de onde vêm os pontos.
           </p>

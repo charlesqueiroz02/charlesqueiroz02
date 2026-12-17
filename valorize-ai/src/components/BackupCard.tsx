@@ -65,8 +65,8 @@ export const BackupCard: React.FC = () => {
   };
 
   return (
-    <section className="bg-white data-grid-border rounded-xl p-5 shadow-sm" aria-labelledby="backup-title">
-      <h3 id="backup-title" className="font-serif italic text-lg text-zinc-900">Backup dos meus dados</h3>
+    <section className="bg-white data-grid-border rounded-xl p-5" aria-labelledby="backup-title">
+      <h3 id="backup-title" className="font-semibold tracking-tight text-lg text-zinc-900">Backup dos meus dados</h3>
       <p className="text-xs text-zinc-600 mt-1 max-w-2xl">
         Seus dados (conta, carteira, alertas e preferências) ficam só neste navegador e neste endereço do app.
         Exporte para guardar uma cópia ou levar para outro aparelho ou endereço, e importe lá.

@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { UserAccount, UserProfile, PortfolioItem, RiskProfile, InvestmentStrategy, ExperienceLevel } from '../types';
 import { hashPassword, verifyPassword, isHashed } from '../lib/password';
+import { validateProfileUpdates } from '../lib/profile';
 import { readJSON, readText, writeJSON, writeText, removeKey } from '../lib/storage';
 
 interface RegisterInput {
@@ -297,7 +298,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const updateProfile = async (updates: Partial<UserProfile>): Promise<{ success: boolean; error?: string }> => {
     if (!currentUserId) return { success: false, error: 'Nenhum usuário conectado.' };
-    
+    const invalid = validateProfileUpdates(updates);
+    if (invalid) return { success: false, error: invalid };
+    if (updates.name !== undefined) updates = { ...updates, name: updates.name.trim() };
+
     setIsLoading(true);
     try {
       setUsers(prev => prev.map(u => {

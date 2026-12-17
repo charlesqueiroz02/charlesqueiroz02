@@ -215,7 +215,7 @@ export const TickerSelect: React.FC<TickerSelectProps> = ({
           onKeyDown={handleInternalKeyDown}
           disabled={isFetching}
           className="w-full pl-10 pr-10 py-2.5 bg-zinc-50 border border-zinc-200 rounded-lg font-mono text-sm focus:ring-2 focus:ring-emerald-500 outline-none transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-          placeholder={isFetching ? "Buscando dados na B3..." : "Ticker ou Empresa (ex: PETR4, Itaú, Vale)"}
+          placeholder={isFetching ? "Buscando dados na B3..." : "Código ou empresa (ex.: PETR4, Itaú, Vale)"}
         />
         <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
           {searchTerm && (
@@ -273,7 +273,7 @@ export const TickerSelect: React.FC<TickerSelectProps> = ({
                     
                     <div className="flex items-center gap-1.5 shrink-0">
                       {item.sector && (
-                        <span className="text-[10px] uppercase font-bold tracking-tighter bg-zinc-100 text-zinc-600 px-2 py-0.5 rounded">
+                        <span className="text-xs font-semibold bg-zinc-100 text-zinc-600 px-2 py-0.5 rounded">
                           {item.sector}
                         </span>
                       )}
@@ -294,7 +294,7 @@ export const TickerSelect: React.FC<TickerSelectProps> = ({
           <div className="bg-zinc-50 px-4 py-2 border-t border-zinc-100 flex justify-between items-center text-[10px] text-zinc-400">
             <span className="flex items-center gap-1 font-medium">
               <Sparkles className="w-3 h-3 text-emerald-500" />
-              Busca Inteligente por Código ou Nome
+              Busca inteligente por código ou nome
             </span>
             <span className="font-mono text-[10px]">Use ↑↓ e Enter</span>
           </div>
@@ -303,7 +303,7 @@ export const TickerSelect: React.FC<TickerSelectProps> = ({
 
       {/* Fast Quick Filter Chips for Brazilian Blue Chips */}
       <div className="flex md:flex-wrap items-center gap-1.5 mt-2.5 overflow-x-auto md:overflow-visible scrollbar-none -mx-1 px-1 [&>*]:shrink-0">
-        <span className="text-[10px] uppercase font-bold text-zinc-400 mr-1 flex items-center gap-1">
+        <span className="text-xs font-semibold text-zinc-400 mr-1 flex items-center gap-1">
           <TrendingUp className="w-3 h-3" />
           Populares:
         </span>

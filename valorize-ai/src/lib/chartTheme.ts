@@ -14,15 +14,15 @@ const LIGHT = {
   bazin: '#3f8f78',    // verde-sálvia
   price: '#475569',    // grafite
   positive: '#3f8f78',
-  negative: '#c46a5e', // coral suave
-  amber: '#c9973a',
+  negative: '#b84a4f', // vermelho suave (contraste 5,1 sobre branco)
+  amber: '#9a6f1e',    // ocre (contraste 4,5; o tom anterior ficava em 2,6)
   neutral: '#94a3b8',
   grid: '#e9edf1',
   axis: '#64748b',
   buyZone: '#dcefe7',
   track: '#eef1f4',    // trilho do medidor da Nota
   surface: '#ffffff',  // fundo dos cartões (contorno de pontos e fatias)
-  series: ['#3f8f78', '#5b7fa6', '#c9973a', '#8f7bb8', '#c46a5e', '#4fa3b5', '#9aa65a', '#b07a9a', '#7f8c99', '#d08a5a'],
+  series: ['#3f8f78', '#5b7fa6', '#9a6f1e', '#8f7bb8', '#b84a4f', '#4fa3b5', '#9aa65a', '#b07a9a', '#7f8c99', '#d08a5a'],
 };
 
 const DARK: typeof LIGHT = {
@@ -30,7 +30,7 @@ const DARK: typeof LIGHT = {
   bazin: '#6fbf9f',
   price: '#c6ced7',
   positive: '#6fbf9f',
-  negative: '#e08e82',
+  negative: '#e58a8c',
   amber: '#e2b65f',
   neutral: '#6b7683',
   grid: '#2a323a',
@@ -38,7 +38,7 @@ const DARK: typeof LIGHT = {
   buyZone: '#1d3a30',
   track: '#2a323a',
   surface: '#1a2026',
-  series: ['#6fbf9f', '#8fb0d6', '#e2b65f', '#b6a2dc', '#e08e82', '#7cc5d4', '#bcc77e', '#d4a3c0', '#a3afbb', '#eeaa7c'],
+  series: ['#6fbf9f', '#8fb0d6', '#e2b65f', '#b6a2dc', '#e58a8c', '#7cc5d4', '#bcc77e', '#d4a3c0', '#a3afbb', '#eeaa7c'],
 };
 
 const pick = () => (isDarkTheme() ? DARK : LIGHT);

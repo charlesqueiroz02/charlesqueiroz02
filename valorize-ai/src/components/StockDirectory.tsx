@@ -133,8 +133,8 @@ export const StockDirectory: React.FC<StockDirectoryProps> = ({ isOpen, onClose,
           {/* Header */}
           <div className="p-6 border-b border-zinc-100 flex items-center justify-between bg-zinc-50/50">
             <div>
-              <h2 id="dir-title" className="text-2xl font-serif italic text-zinc-900">Diretório da Bolsa</h2>
-              <p className="text-xs text-zinc-500 font-mono uppercase tracking-widest mt-1">Explore ativos por segmento</p>
+              <h2 id="dir-title" className="text-2xl font-serif font-medium text-zinc-900">Diretório da Bolsa</h2>
+              <p className="text-xs text-zinc-500 mt-1">Explore ativos por segmento</p>
             </div>
             <button 
               onClick={onClose}
@@ -173,7 +173,7 @@ export const StockDirectory: React.FC<StockDirectoryProps> = ({ isOpen, onClose,
                       <div className="p-1.5 bg-emerald-50 rounded-lg">
                         <Icon className="w-4 h-4 text-white" />
                       </div>
-                      <h3 className="font-bold text-sm text-zinc-900 uppercase tracking-tight">{name}</h3>
+                      <h3 className="font-semibold text-sm text-zinc-900">{name}</h3>
                       <span className="text-[10px] font-mono text-zinc-400 ml-auto">{data.tickers.length}</span>
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -198,7 +198,7 @@ export const StockDirectory: React.FC<StockDirectoryProps> = ({ isOpen, onClose,
 
           {/* Footer */}
           <div className="p-4 bg-zinc-50 border-t border-zinc-100 text-center">
-            <p className="text-[10px] text-zinc-400 font-mono uppercase tracking-widest">
+            <p className="text-xs text-zinc-400">
               Clique em um ticker para iniciar a análise automática
             </p>
           </div>

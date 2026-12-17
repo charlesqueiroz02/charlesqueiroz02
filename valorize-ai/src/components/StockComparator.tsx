@@ -126,15 +126,15 @@ export const StockComparator: React.FC<StockComparatorProps> = ({
   };
 
   return (
-    <section className="bg-white data-grid-border p-5 sm:p-6 rounded-xl shadow-sm mt-8" aria-labelledby="cmp-title">
+    <section className="bg-white data-grid-border p-5 sm:p-6 rounded-xl mt-8" aria-labelledby="cmp-title">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5 border-b border-zinc-100 pb-4">
         <div className="flex items-center gap-3">
           <div className="p-2 bg-emerald-50 text-emerald-700 rounded-lg">
             <BarChart3 className="w-5 h-5" />
           </div>
           <div>
-            <h3 id="cmp-title" className="font-serif italic text-xl tracking-tight text-zinc-900">Comparativo de múltiplos</h3>
-            <p className="text-xs text-zinc-500">Bazin com yield mínimo de {num(minYield, 1)}% · média de 5 anos</p>
+            <h3 id="cmp-title" className="font-semibold tracking-tight text-xl tracking-tight text-zinc-900">Comparativo de múltiplos</h3>
+            <p className="text-xs text-zinc-500">Bazin pela média de 5 anos, com yield mínimo de {num(minYield, 1)}%</p>
           </div>
         </div>
 
@@ -145,7 +145,7 @@ export const StockComparator: React.FC<StockComparatorProps> = ({
             aria-label="Código da ação para comparar"
             value={inputTicker}
             onChange={e => { setInputTicker(e.target.value.toUpperCase()); setErrorMessage(null); }}
-            className="border border-zinc-200 rounded-lg px-3 py-2 text-xs font-mono uppercase bg-zinc-50 w-40 outline-none focus:ring-2 focus:ring-emerald-500"
+            className="border border-zinc-200 rounded-lg px-3 py-2 text-xs bg-zinc-50 w-40 outline-none focus:ring-2 focus:ring-emerald-500"
           />
           <button type="submit" disabled={loading || !inputTicker.trim()}
             className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg p-2 disabled:opacity-50" aria-label="Adicionar ao comparativo">
@@ -180,7 +180,7 @@ export const StockComparator: React.FC<StockComparatorProps> = ({
       <div className="overflow-x-auto">
         <table className="w-full text-left font-mono text-xs">
           <thead>
-            <tr className="border-b border-zinc-200 text-[11px] uppercase text-zinc-500">
+            <tr className="border-b border-zinc-200 text-[11px] text-zinc-500">
               <th scope="col" className="py-2.5 pr-3">Ticker</th>
               <th scope="col" className="py-2.5 pr-3">Preço</th>
               <th scope="col" className="py-2.5 pr-3">LPA</th>
@@ -219,7 +219,7 @@ export const StockComparator: React.FC<StockComparatorProps> = ({
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   ) : (
-                    <span className="text-[10px] uppercase bg-emerald-100 text-emerald-800 rounded px-1.5 py-0.5 font-bold">Foco</span>
+                    <span className="text-xs bg-emerald-100 text-emerald-800 rounded px-1.5 py-0.5 font-semibold">Foco</span>
                   )}
                 </td>
               </tr>

@@ -5,7 +5,7 @@
  *  - IA (/api/ai/...): só online
  * Ao publicar uma nova versão, aumente VERSION para forçar a atualização.
  */
-const VERSION = 'valorize-v2.7.0';
+const VERSION = 'valorize-v2.8.0';
 const SHELL = `${VERSION}-shell`;
 const DATA = `${VERSION}-data`;
 const PRECACHE = ['/', '/manifest.webmanifest', '/favicon.svg', '/favicon.ico', '/icons/icon-192.png', '/icons/icon-512.png'];
@@ -24,11 +24,22 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('message', (e) => { if (e.data === 'SKIP_WAITING') self.skipWaiting(); });
 
-const networkFirst = async (req, cacheName) => {
+// Limite de respostas guardadas para uso offline (antes crescia sem fim, uma entrada por consulta)
+const DATA_MAX = 60;
+const trimCache = async (cache) => {
+  const keys = await cache.keys();
+  for (let i = 0; i < keys.length - DATA_MAX; i++) await cache.delete(keys[i]); // remove as mais antigas
+};
+
+const networkFirst = async (req, cacheName, { store = true } = {}) => {
   const cache = await caches.open(cacheName);
   try {
     const res = await fetch(req);
-    if (res.ok) cache.put(req, res.clone());
+    if (res.ok && store) {
+      await cache.delete(req); // reinserir deixa a consulta mais recente no fim da fila
+      await cache.put(req, res.clone());
+      if (cacheName === DATA) trimCache(cache);
+    }
     return res;
   } catch {
     const hit = await cache.match(req);
@@ -63,7 +74,9 @@ self.addEventListener('fetch', (e) => {
 
   if (url.pathname.startsWith('/api/ai/')) return; // IA sempre online
   if (url.pathname.startsWith('/api/')) {
-    e.respondWith(networkFirst(req, DATA).catch(() =>
+    // Buscas digitadas não são guardadas (seriam centenas de entradas sem valor offline)
+    const store = !url.pathname.startsWith('/api/stock/search');
+    e.respondWith(networkFirst(req, DATA, { store }).catch(() =>
       new Response(JSON.stringify({ error: 'Sem internet e sem dados salvos desta consulta. Conecte-se e tente novamente.' }),
         { status: 503, headers: { 'Content-Type': 'application/json' } })));
     return;
