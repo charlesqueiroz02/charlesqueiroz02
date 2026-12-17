@@ -102,26 +102,26 @@ export const ValuationLab: React.FC<ValuationLabProps> = ({ stock, minYield, mar
   return (
     <div className="space-y-6">
       {/* Cabeçalho */}
-      <section className="bg-white data-grid-border rounded-xl p-5 sm:p-6 shadow-sm">
+      <section className="bg-white data-grid-border rounded-xl p-5 sm:p-6">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-5">
           <div>
-            <h2 className="font-serif italic text-2xl text-zinc-900 tracking-tight flex items-center gap-2">
-              <FlaskConical className="w-5 h-5 text-emerald-600" /> Laboratório de Valuation
+            <h2 className="font-serif font-medium text-[1.75rem] leading-tight text-zinc-900 flex items-center gap-2">
+              <FlaskConical className="w-5 h-5 text-emerald-600" /> Laboratório de valuation
             </h2>
             <p className="text-sm text-zinc-500 mt-1">
               {stock.companyName || stock.ticker} <span className="font-mono font-bold text-zinc-800">{stock.ticker}</span> — veja onde o preço está, o que ele já embute e como reage a choques.
             </p>
           </div>
           <div className="text-xs text-zinc-500 font-mono">
-            Yield mín. {num(minYield, 1)}% · Margem {margin}% · Bazin {bazinBase === '5y' ? 'média 5 anos' : '12 meses'}
+            Yield mínimo de {num(minYield, 1)}%, margem de {margin}% e Bazin pela {bazinBase === '5y' ? 'média de 5 anos' : 'base de 12 meses'}.
           </div>
         </div>
         <DataQualityNote stock={stock} />
         <PriceRuler
           price={stock.currentPrice}
           tracks={[
-            { label: 'Graham — preço justo', entry: base.grahamEntry, target: base.grahamFair },
-            { label: `Bazin — preço teto (${bazinBase === '5y' ? 'média 5a' : '12m'})`, entry: base.bazinEntry, target: base.bazinCeiling },
+            { label: 'Preço justo (Graham)', entry: base.grahamEntry, target: base.grahamFair },
+            { label: `Preço teto Bazin (${bazinBase === '5y' ? 'média 5a' : '12m'})`, entry: base.bazinEntry, target: base.bazinCeiling },
           ]}
         />
         {base.grahamFair === 0 && (
@@ -135,8 +135,8 @@ export const ValuationLab: React.FC<ValuationLabProps> = ({ stock, minYield, mar
         <ScoreCard {...score} />
 
         {/* Engenharia reversa */}
-        <section className="bg-white data-grid-border rounded-xl p-5 sm:p-6 shadow-sm">
-          <h3 className="font-serif italic text-xl text-zinc-900 flex items-center gap-2">
+        <section className="bg-white data-grid-border rounded-xl p-5 sm:p-6">
+          <h3 className="font-semibold tracking-tight text-xl text-zinc-900 flex items-center gap-2">
             <ScanSearch className="w-4 h-4 text-zinc-500" /> O que o preço de hoje já embute?
           </h3>
           <p className="text-xs text-zinc-500 mt-0.5 mb-4">Invertemos as fórmulas: em vez de calcular o preço justo, descobrimos a exigência escondida na cotação.</p>
@@ -171,10 +171,10 @@ export const ValuationLab: React.FC<ValuationLabProps> = ({ stock, minYield, mar
       </div>
 
       {/* Teste de estresse */}
-      <section className="bg-white data-grid-border rounded-xl p-5 sm:p-6 shadow-sm">
+      <section className="bg-white data-grid-border rounded-xl p-5 sm:p-6">
         <div className="flex items-start justify-between gap-3 mb-4">
           <div>
-            <h3 className="font-serif italic text-xl text-zinc-900">Teste de estresse</h3>
+            <h3 className="font-semibold tracking-tight text-xl text-zinc-900">Teste de estresse</h3>
             <p className="text-xs text-zinc-500 mt-0.5">Escolha um cenário pronto ou mova os controles. Os preços-alvo se recalculam na hora.</p>
           </div>
           <button
@@ -253,10 +253,10 @@ export const ValuationLab: React.FC<ValuationLabProps> = ({ stock, minYield, mar
       </section>
 
       {/* Mapa de sensibilidade */}
-      <section className="bg-white data-grid-border rounded-xl p-5 sm:p-6 shadow-sm">
+      <section className="bg-white data-grid-border rounded-xl p-5 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4">
           <div>
-            <h3 className="font-serif italic text-xl text-zinc-900 flex items-center gap-2"><Grid3x3 className="w-4 h-4 text-zinc-500" /> Mapa de sensibilidade</h3>
+            <h3 className="font-semibold tracking-tight text-xl text-zinc-900 flex items-center gap-2"><Grid3x3 className="w-4 h-4 text-zinc-500" /> Mapa de sensibilidade</h3>
             <p className="text-xs text-zinc-500 mt-0.5">
               {heat === 'bazin'
                 ? 'Preço teto para cada combinação de yield exigido (linhas) e variação dos proventos (colunas).'

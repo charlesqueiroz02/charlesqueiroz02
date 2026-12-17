@@ -100,9 +100,9 @@ export const IncomeMachine: React.FC<IncomeMachineProps> = ({ minYield, portfoli
 
   return (
     <div className="space-y-6">
-      <section className="bg-white data-grid-border rounded-xl p-5 sm:p-6 shadow-sm">
-        <h2 className="font-serif italic text-2xl text-zinc-900 tracking-tight flex items-center gap-2">
-          <Coins className="w-5 h-5 text-emerald-600" /> Máquina de Renda
+      <section className="bg-white data-grid-border rounded-xl p-5 sm:p-6">
+        <h2 className="font-serif font-medium text-[1.75rem] leading-tight text-zinc-900 flex items-center gap-2">
+          <Coins className="w-5 h-5 text-emerald-600" /> Máquina de renda
         </h2>
         <p className="text-sm text-zinc-500 mt-1 max-w-2xl">
           Diga quanto quer receber por mês em dividendos. O app calcula quantas ações de cada empresa você precisa e em quanto tempo chega lá, usando a média de 5 anos de proventos (a base conservadora de Bazin).
@@ -127,7 +127,7 @@ export const IncomeMachine: React.FC<IncomeMachineProps> = ({ minYield, portfoli
           { k: 'Meta atingida em', v: reachedLabel, sub: reinvest ? 'reinvestindo' : 'sem reinvestir' },
           { k: 'Renda gerada', v: brl(plan.annualIncome / 12, 0), sub: 'por mês com as ações calculadas' },
         ].map(c => (
-          <div key={c.k} className="bg-white data-grid-border rounded-xl p-4 shadow-sm">
+          <div key={c.k} className="bg-white data-grid-border rounded-xl p-4">
             <div className="text-[11px] text-zinc-500">{c.k}</div>
             <div className="text-lg sm:text-xl font-mono font-bold text-zinc-950 mt-1 leading-tight">{c.v}</div>
             <div className="text-[10px] text-zinc-400 mt-1">{c.sub}</div>
@@ -137,9 +137,9 @@ export const IncomeMachine: React.FC<IncomeMachineProps> = ({ minYield, portfoli
 
       <div className="grid grid-cols-1 xl:grid-cols-5 gap-6">
         {/* Cesta */}
-        <section className="xl:col-span-2 bg-white data-grid-border rounded-xl p-5 shadow-sm">
+        <section className="xl:col-span-2 bg-white data-grid-border rounded-xl p-5">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="font-serif italic text-lg text-zinc-900">Sua cesta de pagadoras</h3>
+            <h3 className="font-semibold tracking-tight text-lg text-zinc-900">Sua cesta de pagadoras</h3>
             <button onClick={exportPlan} disabled={!plan.rows.length}
               className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border border-zinc-200 hover:bg-zinc-50 disabled:opacity-40">
               <Download className="w-3.5 h-3.5" /> Excel
@@ -163,7 +163,7 @@ export const IncomeMachine: React.FC<IncomeMachineProps> = ({ minYield, portfoli
                   </div>
                   <div className="text-right shrink-0">
                     <div className="font-mono text-sm font-bold">{r.shares.toLocaleString('pt-BR')} ações</div>
-                    <div className="text-[11px] text-zinc-500 font-mono">{brl(r.capital, 0)} · DY {num(r.yieldPct, 1)}%</div>
+                    <div className="text-[11px] text-zinc-500 font-mono">{brl(r.capital, 0)}, DY de {num(r.yieldPct, 1)}%</div>
                   </div>
                   <button onClick={() => setPicks(p => p.filter(x => x.ticker !== r.ticker))}
                     className="p-1.5 text-zinc-400 hover:text-rose-600 rounded" aria-label={`Remover ${r.ticker}`}>
@@ -200,8 +200,8 @@ export const IncomeMachine: React.FC<IncomeMachineProps> = ({ minYield, portfoli
         </section>
 
         {/* Bola de neve */}
-        <section className="xl:col-span-3 bg-white data-grid-border rounded-xl p-5 shadow-sm">
-          <h3 className="font-serif italic text-lg text-zinc-900 flex items-center gap-2"><Target className="w-4 h-4 text-zinc-500" /> Caminho até a meta</h3>
+        <section className="xl:col-span-3 bg-white data-grid-border rounded-xl p-5">
+          <h3 className="font-semibold tracking-tight text-lg text-zinc-900 flex items-center gap-2"><Target className="w-4 h-4 text-zinc-500" /> Caminho até a meta</h3>
           <p className="text-xs text-zinc-500 mb-4">
             Patrimônio com aportes de {brl(monthly, 0)}/mês, yield de {num(plan.blendedYield || minYield, 1)}% e crescimento de {num(growth, 1)}% ao ano.
           </p>

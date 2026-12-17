@@ -75,10 +75,10 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({
   if (!hasLine && !hasCandles) return null;
 
   return (
-    <section className="bg-white data-grid-border rounded-xl p-5 sm:p-6 shadow-sm" aria-labelledby="ph-title">
+    <section className="bg-white data-grid-border rounded-xl p-5 sm:p-6" aria-labelledby="ph-title">
       <div className="flex flex-col md:flex-row md:items-start justify-between gap-3 mb-4">
         <div>
-          <h3 id="ph-title" className="font-serif italic text-xl text-zinc-900 flex items-center gap-2">
+          <h3 id="ph-title" className="font-semibold tracking-tight text-xl text-zinc-900 flex items-center gap-2">
             <LineIcon className="w-4 h-4 text-emerald-600" /> Preço de {ticker} vs. alvos de Graham e Bazin
           </h3>
           <p className="text-xs text-zinc-500 mt-0.5">
@@ -145,19 +145,19 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({
           </div>
           {stats && (
             <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 text-xs">
-              <div className="bg-zinc-50 rounded-lg p-3 border border-zinc-100">
+              <div className="bg-zinc-50 rounded-lg p-3">
                 <dt className="text-zinc-500">Variação no período</dt>
                 <dd className={`font-mono font-bold mt-0.5 ${stats.change >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>{pct(stats.change)}</dd>
               </div>
-              <div className="bg-zinc-50 rounded-lg p-3 border border-zinc-100">
+              <div className="bg-zinc-50 rounded-lg p-3">
                 <dt className="text-zinc-500">Mínima mensal</dt>
                 <dd className="font-mono font-bold text-zinc-900 mt-0.5">{brl(stats.min)}</dd>
               </div>
-              <div className="bg-zinc-50 rounded-lg p-3 border border-zinc-100">
+              <div className="bg-zinc-50 rounded-lg p-3">
                 <dt className="text-zinc-500">Máxima mensal</dt>
                 <dd className="font-mono font-bold text-zinc-900 mt-0.5">{brl(stats.max)}</dd>
               </div>
-              <div className="bg-zinc-50 rounded-lg p-3 border border-zinc-100">
+              <div className="bg-zinc-50 rounded-lg p-3">
                 <dt className="text-zinc-500" title="Usa os alvos de hoje aplicados aos preços passados">Meses na zona (alvos de hoje)</dt>
                 <dd className="font-mono font-bold text-zinc-900 mt-0.5">{stats.monthsInZone} de {stats.total}</dd>
               </div>

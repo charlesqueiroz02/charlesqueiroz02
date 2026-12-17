@@ -62,7 +62,7 @@ export const OpportunityMap: React.FC<OpportunityMapProps> = ({ stocks, bazinMod
         <span className="flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-full" style={{ background: CHART.positive }} />Abaixo dos dois alvos</span>
         <span className="flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-full" style={{ background: CHART.amber }} />Abaixo de um alvo</span>
         <span className="flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-full" style={{ background: CHART.negative }} />Acima dos dois</span>
-        <span>Tamanho = Nota Valorize · toque num ponto para abrir o Raio-X</span>
+        <span>O tamanho do ponto é a Nota Valorize. Toque num ponto para abrir o Raio-X.</span>
       </div>
       <div className="h-[380px]" role="img" aria-label="Mapa de dispersão das ações pelo potencial até o preço justo de Graham e até o preço teto de Bazin">
         <ResponsiveContainer width="100%" height="100%">
@@ -84,7 +84,7 @@ export const OpportunityMap: React.FC<OpportunityMapProps> = ({ stocks, bazinMod
                 return (
                   <div className="bg-white border border-zinc-200 rounded-lg shadow-lg p-2.5 text-xs">
                     <div className="font-mono font-bold text-zinc-900">{d.ticker} <span className="font-sans font-normal text-zinc-500">{d.name}</span></div>
-                    <div className="text-zinc-600 mt-1">Cotação {brl(d.price)} · Nota {d.score}</div>
+                    <div className="text-zinc-600 mt-1">Cotação {brl(d.price)}, nota {d.score}</div>
                     <div style={{ color: CHART.graham }}>Graham: {d.rawGraham > 0 ? '+' : ''}{num(d.rawGraham, 1)}%</div>
                     <div style={{ color: CHART.bazin }}>Bazin: {d.rawBazin > 0 ? '+' : ''}{num(d.rawBazin, 1)}%</div>
                   </div>

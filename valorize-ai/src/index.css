@@ -15,7 +15,8 @@
 @theme {
   --font-sans: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-serif: "Newsreader", Georgia, Cambria, serif;
-  --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+  /* Sem fonte de código: números usam a mesma sans, com algarismos de largura fixa (alinham em tabelas) */
+  --font-mono: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
   --color-bg: #f6f7f5;
   --color-ink: #273039;
@@ -210,17 +211,20 @@
 }
 
 .col-header {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-size: 11px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
   color: var(--color-zinc-500);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 
 .data-value {
   font-family: var(--font-mono);
-  letter-spacing: -0.025em;
   font-feature-settings: "tnum";
   font-variant-numeric: tabular-nums;
+}
+
+/* Números: algarismos de largura fixa para alinhar colunas, sem o visual de "código" */
+.font-mono {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
 }

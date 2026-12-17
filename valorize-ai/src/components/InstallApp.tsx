@@ -72,7 +72,7 @@ export const InstallApp: React.FC = () => {
                 <li className="flex items-center gap-3"><span className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center justify-center shrink-0">1</span>
                   Toque em <Share className="w-4 h-4 inline text-blue-600" /> <b>Compartilhar</b> na barra do Safari.</li>
                 <li className="flex items-center gap-3"><span className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center justify-center shrink-0">2</span>
-                  Escolha <PlusSquare className="w-4 h-4 inline" /> <b>Adicionar à Tela de Início</b>.</li>
+                  Escolha <PlusSquare className="w-4 h-4 inline" /> <b>Adicionar à tela de início</b>.</li>
                 <li className="flex items-center gap-3"><span className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center justify-center shrink-0">3</span>
                   Confirme em <b>Adicionar</b>. O ícone aparece junto dos seus apps.</li>
               </ol>

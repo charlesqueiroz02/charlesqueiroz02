@@ -81,15 +81,15 @@ export const AIAnalyst: React.FC<AIAnalystProps> = ({ stockData, isLoading }) =>
   };
 
   return (
-    <div className="mt-8 p-6 bg-white data-grid-border rounded-lg shadow-sm">
+    <div className="mt-8 p-6 bg-white data-grid-border rounded-lg">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div className="flex items-center gap-3">
           <div className="p-2 bg-emerald-50 rounded-lg">
             <Brain className="w-6 h-6 text-emerald-600" />
           </div>
           <div>
-            <h3 className="font-serif italic text-xl">Analista IA: Explicado de Forma Simples</h3>
-            <p className="text-[10px] uppercase tracking-widest text-zinc-400 font-mono">
+            <h3 className="font-semibold tracking-tight text-xl">Analista IA: explicado de forma simples</h3>
+            <p className="text-xs text-zinc-400">
               Entenda o que está acontecendo com a empresa
             </p>
           </div>
@@ -120,7 +120,7 @@ export const AIAnalyst: React.FC<AIAnalystProps> = ({ stockData, isLoading }) =>
               <p><b>Como resolver:</b> {AI_REASON_TEXT[fallbackNote.reason as Exclude<AiReason, 'ok'>]?.fix || AI_REASON_TEXT.outro.fix}</p>
               {(fallbackNote.model || fallbackNote.detail) && (
                 <p className="text-amber-800/90 font-mono text-[11px] break-words">
-                  {fallbackNote.model ? `modelo: ${fallbackNote.model}` : ''}{fallbackNote.detail ? ` · ${fallbackNote.detail}` : ''}
+                  {fallbackNote.model ? `modelo: ${fallbackNote.model}` : ''}{fallbackNote.detail ? `, erro: ${fallbackNote.detail}` : ''}
                 </p>
               )}
               <p>Abaixo, um resumo automático feito só com os números de Graham e Bazin.</p>
@@ -131,7 +131,7 @@ export const AIAnalyst: React.FC<AIAnalystProps> = ({ stockData, isLoading }) =>
               const isHeader = para.toUpperCase() === para && para.length < 50;
               const Element = isHeader ? 'div' : 'p';
               return (
-                <Element key={i} className={`${isHeader ? 'font-bold text-zinc-900 mt-6 mb-2 text-xs uppercase tracking-wider flex items-center gap-2' : 'mb-3 text-sm'}`}>
+                <Element key={i} className={`${isHeader ? 'font-semibold text-zinc-900 mt-6 mb-2 text-xs flex items-center gap-2' : 'mb-3 text-sm'}`}>
                   {isHeader && <span className="w-1 h-4 bg-emerald-500 rounded-full inline-block" />}
                   {para}
                 </Element>
@@ -141,7 +141,7 @@ export const AIAnalyst: React.FC<AIAnalystProps> = ({ stockData, isLoading }) =>
 
           {sources.length > 0 && (
             <div className="pt-6 border-t border-zinc-100">
-              <h4 className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-3 flex items-center gap-2">
+              <h4 className="text-xs font-semibold text-zinc-400 mb-3 flex items-center gap-2">
                 <Newspaper className="w-3 h-3" />
                 Onde conferir
               </h4>
@@ -152,7 +152,7 @@ export const AIAnalyst: React.FC<AIAnalystProps> = ({ stockData, isLoading }) =>
                     href={source.web.uri}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center justify-between p-2 bg-zinc-50 rounded border border-zinc-100 hover:border-emerald-200 hover:bg-emerald-50 transition-colors group"
+                    className="flex items-center justify-between p-2 bg-zinc-50 rounded hover:border-emerald-200 hover:bg-emerald-50 transition-colors group"
                   >
                     <span className="text-[10px] text-zinc-600 truncate max-w-[200px] font-medium">
                       {source.web.title}
@@ -169,7 +169,7 @@ export const AIAnalyst: React.FC<AIAnalystProps> = ({ stockData, isLoading }) =>
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2">
               <Sparkles className="w-3 h-3 text-emerald-600" />
-              <span className="text-[10px] font-bold uppercase text-emerald-700 tracking-wider">Resumo Instantâneo</span>
+              <span className="text-xs font-semibold text-emerald-700">Resumo instantâneo</span>
             </div>
             {isLoading && <Loader2 className="w-3 h-3 text-emerald-600 animate-spin" />}
           </div>
@@ -196,17 +196,17 @@ export const AIAnalyst: React.FC<AIAnalystProps> = ({ stockData, isLoading }) =>
         </div>
       )}
 
-      <div className="mt-6 flex items-center gap-4 p-3 bg-zinc-50 rounded-lg border border-zinc-100">
+      <div className="mt-6 flex items-center gap-4 p-3 bg-zinc-50 rounded-lg">
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-emerald-500" />
-          <span className="text-[10px] font-bold uppercase text-zinc-500">Qualidade</span>
+          <span className="text-xs font-semibold text-zinc-500">Qualidade</span>
         </div>
         <div className="flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 text-amber-500" />
-          <span className="text-[10px] font-bold uppercase text-zinc-500">Riscos</span>
+          <span className="text-xs font-semibold text-zinc-500">Riscos</span>
         </div>
         <div className="ml-auto text-[10px] text-zinc-400 italic">
-          Gerado por IA a partir dos dados acima · não é recomendação
+          Texto gerado por IA a partir dos dados acima. Não é recomendação de investimento.
         </div>
       </div>
     </div>

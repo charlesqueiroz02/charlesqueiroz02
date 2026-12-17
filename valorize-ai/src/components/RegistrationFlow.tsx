@@ -186,7 +186,7 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
     });
 
     if (result.success) {
-      setSuccessMsg('Cadastro realizado com sucesso! Bem-vindo ao Terminal Valorize AI.');
+      setSuccessMsg('Conta criada. Bem-vindo ao Valorize.');
       setMode('profile');
       if (onSuccess) onSuccess();
     } else {
@@ -245,7 +245,7 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
   return (
     <div className="bg-white border border-zinc-200 rounded-2xl shadow-xl overflow-hidden transition-all">
       {/* Top Banner Header */}
-      <div className="bg-gradient-to-r from-emerald-50 via-white to-zinc-50 text-zinc-900 p-6 sm:p-8 border-b border-zinc-200">
+      <div className="bg-emerald-50/50 text-zinc-900 p-6 sm:p-8 border-b border-zinc-200">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
@@ -253,15 +253,12 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] uppercase font-mono tracking-widest text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                  Terminal B3 Institucional
-                </span>
                 <span className="text-[10px] font-mono text-zinc-500">
                   Conta salva neste aparelho
                 </span>
               </div>
               <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-zinc-900 mt-0.5">
-                {isAuthenticated ? 'Portal do Investidor Cadastrado' : 'Cadastro de Acesso ao Valorize AI'}
+                {isAuthenticated ? 'Sua conta' : 'Criar conta no Valorize'}
               </h2>
               <p className="text-xs text-zinc-600 mt-1 max-w-xl">
                 {isAuthenticated
@@ -284,7 +281,7 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                       : 'text-zinc-600 hover:text-zinc-900'
                   }`}
                 >
-                  Criar Conta
+                  Criar conta
                 </button>
                 <button
                   type="button"
@@ -344,7 +341,7 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                   {step > 1 ? <Check className="w-4 h-4" /> : '1'}
                 </div>
                 <div>
-                  <div className="text-xs font-bold text-zinc-900">Identificação & Senha</div>
+                  <div className="text-xs font-bold text-zinc-900">Identificação & senha</div>
                   <div className="text-[10px] text-zinc-500 font-mono">Dados cadastrais</div>
                 </div>
               </div>
@@ -358,7 +355,7 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                   {step > 2 ? <Check className="w-4 h-4" /> : '2'}
                 </div>
                 <div>
-                  <div className="text-xs font-bold text-zinc-900">Perfil de Investidor</div>
+                  <div className="text-xs font-bold text-zinc-900">Perfil de investidor</div>
                   <div className="text-[10px] text-zinc-500 font-mono">Bazin vs Graham</div>
                 </div>
               </div>
@@ -372,7 +369,7 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                   3
                 </div>
                 <div>
-                  <div className="text-xs font-bold text-zinc-900">Ativos Iniciais</div>
+                  <div className="text-xs font-bold text-zinc-900">Ativos iniciais</div>
                   <div className="text-[10px] text-zinc-500 font-mono">Carteira B3</div>
                 </div>
               </div>
@@ -383,8 +380,8 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
               <div className="space-y-5 animate-in fade-in">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-zinc-700 uppercase tracking-wider font-mono mb-1.5">
-                      Nome Completo *
+                    <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                      Nome completo *
                     </label>
                     <div className="relative">
                       <User className="w-4 h-4 text-zinc-400 absolute left-3 top-3" />
@@ -400,8 +397,8 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-zinc-700 uppercase tracking-wider font-mono mb-1.5">
-                      E-mail Institucional ou Pessoal *
+                    <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                      E-mail institucional ou pessoal *
                     </label>
                     <div className="relative">
                       <Mail className="w-4 h-4 text-zinc-400 absolute left-3 top-3" />
@@ -419,7 +416,7 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-zinc-700 uppercase tracking-wider font-mono mb-1.5">
+                    <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
                       Telefone / WhatsApp (opcional)
                     </label>
                     <div className="relative">
@@ -436,8 +433,8 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-zinc-700 uppercase tracking-wider font-mono mb-1.5">
-                      Senha de Acesso *
+                    <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                      Senha de acesso *
                     </label>
                     <div className="relative">
                       <Lock className="w-4 h-4 text-zinc-400 absolute left-3 top-3" />
@@ -477,8 +474,8 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-zinc-700 uppercase tracking-wider font-mono mb-1.5">
-                    Confirmar Senha *
+                  <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                    Confirmar senha *
                   </label>
                   <div className="relative">
                     <Key className="w-4 h-4 text-zinc-400 absolute left-3 top-3" />
@@ -502,7 +499,7 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                       className="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4 border-zinc-300"
                     />
                     <span className="text-xs text-zinc-600 leading-relaxed">
-                      Concordo com os <strong>Termos de Uso</strong> e com o processamento de dados para fins de análise fundamentalista e projeção de proventos, conforme a Lei Geral de Proteção de Dados (LGPD).
+                      Concordo com os <strong>Termos de uso</strong> e com o processamento de dados para fins de análise fundamentalista e projeção de proventos, conforme a Lei Geral de Proteção de Dados (LGPD).
                     </span>
                   </label>
                 </div>
@@ -519,9 +516,9 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                   <button
                     type="button"
                     onClick={handleNextStep}
-                    className="flex items-center gap-2 px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-mono font-bold uppercase tracking-wider transition-all shadow-sm"
+                    className="flex items-center gap-2 px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold transition-all shadow-sm"
                   >
-                    Avançar para Perfil
+                    Avançar para perfil
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
@@ -532,7 +529,7 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
             {step === 2 && (
               <div className="space-y-6 animate-in fade-in">
                 <div>
-                  <label className="block text-xs font-bold text-zinc-800 uppercase tracking-wider font-mono mb-3">
+                  <label className="block text-xs font-semibold text-zinc-800 mb-3">
                     Qual é o seu foco primordial de investimento na B3?
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -545,12 +542,12 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                       }`}
                     >
                       <div className="flex items-center justify-between mb-2">
-                        <span className="text-xs font-bold font-mono uppercase text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">
+                        <span className="text-xs font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">
                           Método Décio Bazin
                         </span>
                         {strategy === 'dividendos_bazin' && <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
                       </div>
-                      <div className="text-sm font-bold text-zinc-900">Renda Passiva & Dividendos</div>
+                      <div className="text-sm font-bold text-zinc-900">Renda passiva & dividendos</div>
                       <p className="text-[11px] text-zinc-500 mt-1 leading-relaxed">
                         Foco no Preço Teto Bazin (Yield &ge; 6%), empresas vacas leiteiras com histórico perene de proventos e baixo endividamento.
                       </p>
@@ -565,12 +562,12 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                       }`}
                     >
                       <div className="flex items-center justify-between mb-2">
-                        <span className="text-xs font-bold font-mono uppercase text-blue-700 bg-blue-100 px-2 py-0.5 rounded">
+                        <span className="text-xs font-semibold text-blue-700 bg-blue-100 px-2 py-0.5 rounded">
                           Benjamin Graham
                         </span>
                         {strategy === 'valor_graham' && <CheckCircle2 className="w-4 h-4 text-blue-600" />}
                       </div>
-                      <div className="text-sm font-bold text-zinc-900">Valor Intrínseco & Margem</div>
+                      <div className="text-sm font-bold text-zinc-900">Valor intrínseco & margem</div>
                       <p className="text-[11px] text-zinc-500 mt-1 leading-relaxed">
                         Fórmula de Graham &radic;(22.5 &times; LPA &times; VPA) buscando barganhas patrimoniais com alta margem de segurança.
                       </p>
@@ -585,12 +582,12 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                       }`}
                     >
                       <div className="flex items-center justify-between mb-2">
-                        <span className="text-xs font-bold font-mono uppercase text-purple-700 bg-purple-100 px-2 py-0.5 rounded">
-                          Estratégia Híbrida
+                        <span className="text-xs font-semibold text-purple-700 bg-purple-100 px-2 py-0.5 rounded">
+                          Estratégia híbrida
                         </span>
                         {strategy === 'misto' && <CheckCircle2 className="w-4 h-4 text-purple-600" />}
                       </div>
-                      <div className="text-sm font-bold text-zinc-900">Dividendos + Crescimento</div>
+                      <div className="text-sm font-bold text-zinc-900">Dividendos + crescimento</div>
                       <p className="text-[11px] text-zinc-500 mt-1 leading-relaxed">
                         Equilíbrio entre fluxo contínuo de proventos no curto prazo e valorização patrimonial no longo prazo.
                       </p>
@@ -600,32 +597,32 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-zinc-700 uppercase tracking-wider font-mono mb-1.5">
-                      Tolerância ao Risco
+                    <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                      Tolerância ao risco
                     </label>
                     <select
                       value={riskProfile}
                       onChange={(e) => setRiskProfile(e.target.value as RiskProfile)}
                       className="w-full px-3 py-2.5 text-sm bg-zinc-50 border border-zinc-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 font-sans"
                     >
-                      <option value="conservador">Conservador (Prioridade total para preservação e dividendos)</option>
-                      <option value="moderado">Moderado (Ações sólidas + ligeira busca por upside)</option>
-                      <option value="arrojado">Arrojado (Volatilidade tolerada por retorno composto)</option>
+                      <option value="conservador">Conservador (prioridade total para preservação e dividendos)</option>
+                      <option value="moderado">Moderado (ações sólidas + ligeira busca por upside)</option>
+                      <option value="arrojado">Arrojado (volatilidade tolerada por retorno composto)</option>
                     </select>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-zinc-700 uppercase tracking-wider font-mono mb-1.5">
-                      Experiência no Mercado de Ações
+                    <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                      Experiência no mercado de ações
                     </label>
                     <select
                       value={experienceLevel}
                       onChange={(e) => setExperienceLevel(e.target.value as ExperienceLevel)}
                       className="w-full px-3 py-2.5 text-sm bg-zinc-50 border border-zinc-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 font-sans"
                     >
-                      <option value="iniciante">Iniciante (Primeiros aportes na Bolsa de Valores)</option>
-                      <option value="intermediario">Intermediário (Já recebo proventos e conheço balanços)</option>
-                      <option value="avancado">Avançado (Carteira consolidada e foco em alocação ótima)</option>
+                      <option value="iniciante">Iniciante (primeiros aportes na Bolsa de valores)</option>
+                      <option value="intermediario">Intermediário (já recebo proventos e conheço balanços)</option>
+                      <option value="avancado">Avançado (carteira consolidada e foco em alocação ótima)</option>
                     </select>
                   </div>
                 </div>
@@ -634,15 +631,15 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                 <div className="bg-zinc-50 p-4 sm:p-5 rounded-xl border border-zinc-200 space-y-4">
                   <div className="flex items-center gap-2">
                     <Target className="w-4 h-4 text-emerald-600" />
-                    <span className="text-xs font-bold font-mono uppercase text-zinc-900 tracking-wider">
-                      Suas Metas Financeiras Pessoais
+                    <span className="text-xs font-semibold text-zinc-900">
+                      Suas metas financeiras pessoais
                     </span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <div className="flex justify-between text-xs mb-1">
-                        <span className="text-zinc-600 font-medium">Capacidade de Aporte Mensal:</span>
+                        <span className="text-zinc-600 font-medium">Capacidade de aporte mensal:</span>
                         <span className="font-mono font-bold text-zinc-900">
                           R$ {monthlyContribution.toLocaleString('pt-BR')},00
                         </span>
@@ -656,12 +653,12 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                         onChange={(e) => setMonthlyContribution(Number(e.target.value))}
                         className="w-full accent-zinc-950"
                       />
-                      <span className="text-[10px] text-zinc-400 font-mono">Usado no Otimizador de Aportes</span>
+                      <span className="text-[10px] text-zinc-400 font-mono">Usado no otimizador de aportes</span>
                     </div>
 
                     <div>
                       <div className="flex justify-between text-xs mb-1">
-                        <span className="text-zinc-600 font-medium">Meta de Renda Passiva Mensal:</span>
+                        <span className="text-zinc-600 font-medium">Meta de renda passiva mensal:</span>
                         <span className="font-mono font-bold text-emerald-700">
                           R$ {monthlyDividendGoal.toLocaleString('pt-BR')},00
                         </span>
@@ -682,7 +679,7 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-zinc-200">
                     <div>
                       <label className="block text-xs font-medium text-zinc-700 mb-1">
-                        Margem de Segurança Padrão (%)
+                        Margem de segurança padrão (%)
                       </label>
                       <div className="flex items-center gap-2">
                         {[15, 20, 25, 30].map(pct => (
@@ -704,7 +701,7 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
 
                     <div>
                       <label className="block text-xs font-medium text-zinc-700 mb-1">
-                        Dividend Yield Mínimo de Bazin (%)
+                        Dividend yield mínimo de Bazin (%)
                       </label>
                       <div className="flex items-center gap-2">
                         {[5.0, 6.0, 7.0, 8.0].map(yd => (
@@ -739,9 +736,9 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                   <button
                     type="button"
                     onClick={handleNextStep}
-                    className="flex items-center gap-2 px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-mono font-bold uppercase tracking-wider transition-all shadow-sm"
+                    className="flex items-center gap-2 px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold transition-all shadow-sm"
                   >
-                    Avançar para Ativos Iniciais
+                    Avançar para ativos iniciais
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
@@ -753,7 +750,7 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
               <div className="space-y-6 animate-in fade-in">
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <label className="block text-xs font-bold text-zinc-800 uppercase tracking-wider font-mono">
+                    <label className="block text-xs font-semibold text-zinc-800">
                       Selecione ações da B3 para iniciar seu acompanhamento:
                     </label>
                     <span className="text-xs font-mono text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
@@ -809,7 +806,7 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                   {/* Papéis extras do usuário */}
                   {customStocks.length > 0 && (
                     <div className="mt-4">
-                      <div className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider font-mono mb-2">Seus papéis adicionados</div>
+                      <div className="text-[11px] font-semibold text-zinc-500 mb-2">Seus papéis adicionados</div>
                       <div className="flex flex-wrap gap-2">
                         {customStocks.map(c => (
                           <span key={c.ticker} className="inline-flex items-center gap-2 pl-3 pr-1 py-1 rounded-full border-2 border-emerald-500 bg-emerald-50/40">
@@ -847,7 +844,7 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                   <div className="flex items-center gap-3">
                     <Sparkles className="w-5 h-5 text-emerald-600 shrink-0" />
                     <div className="text-xs">
-                      <div className="font-bold text-zinc-900">Pronto para ativar seu Terminal</div>
+                      <div className="font-bold text-zinc-900">Pronto para ativar seu terminal</div>
                       <div className="text-zinc-600 text-[11px]">
                         Ao finalizar, você terá acesso irrestrito aos cálculos de Graham, Bazin e IA.
                       </div>
@@ -869,16 +866,16 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                     type="button"
                     onClick={handleCompleteRegistration}
                     disabled={isLoading}
-                    className="flex items-center gap-2 px-8 py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-mono font-bold uppercase tracking-wider transition-all shadow-md hover:shadow-lg disabled:opacity-50"
+                    className="flex items-center gap-2 px-8 py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold transition-all shadow-md hover:shadow-lg disabled:opacity-50"
                   >
                     {isLoading ? (
                       <>
                         <RefreshCw className="w-4 h-4 animate-spin" />
-                        Criando Cadastro...
+                        Criando cadastro...
                       </>
                     ) : (
                       <>
-                        Concluir Cadastro & Acessar
+                        Concluir cadastro & acessar
                         <Check className="w-4 h-4" />
                       </>
                     )}
@@ -896,8 +893,8 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
           <div className="max-w-md mx-auto space-y-6 animate-in fade-in">
             <form onSubmit={handleLoginSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-zinc-700 uppercase tracking-wider font-mono mb-1.5">
-                  E-mail Cadastrado
+                <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                  E-mail cadastrado
                 </label>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-zinc-400 absolute left-3 top-3" />
@@ -914,7 +911,7 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
 
               <div>
                 <div className="flex justify-between items-center mb-1.5">
-                  <label className="text-xs font-bold text-zinc-700 uppercase tracking-wider font-mono">
+                  <label className="text-xs font-semibold text-zinc-700">
                     Senha
                   </label>
                   <button
@@ -952,7 +949,7 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-mono font-bold uppercase tracking-wider transition-all shadow-sm flex items-center justify-center gap-2 disabled:opacity-50"
+                className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold transition-all shadow-sm flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 {isLoading ? <RefreshCw className="w-4 h-4 animate-spin text-emerald-600" /> : 'Entrar no Terminal'}
               </button>
@@ -960,7 +957,7 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
 
             {/* Quick Demo Access Buttons */}
             <div className="pt-4 border-t border-zinc-200">
-              <div className="text-[11px] font-mono text-zinc-400 uppercase tracking-widest text-center mb-3">
+              <div className="text-[11px] text-zinc-400 text-center mb-3">
                 Ou acesse instantaneamente com perfil demo:
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -973,8 +970,8 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                   }}
                   className="p-2.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl text-left transition-colors"
                 >
-                  <div className="text-xs font-bold text-emerald-950">Demo Renda (Bazin)</div>
-                  <div className="text-[10px] text-emerald-700 font-mono">Foco Renda 6% DY</div>
+                  <div className="text-xs font-bold text-emerald-950">Demo renda (Bazin)</div>
+                  <div className="text-[10px] text-emerald-700 font-mono">Foco renda 6% DY</div>
                 </button>
 
                 <button
@@ -986,8 +983,8 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                   }}
                   className="p-2.5 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-xl text-left transition-colors"
                 >
-                  <div className="text-xs font-bold text-blue-950">Demo Valor (Graham)</div>
-                  <div className="text-[10px] text-blue-700 font-mono">Deep Value B3</div>
+                  <div className="text-xs font-bold text-blue-950">Demo valor (Graham)</div>
+                  <div className="text-[10px] text-blue-700 font-mono">Deep value B3</div>
                 </button>
               </div>
             </div>
@@ -1013,7 +1010,7 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
               <div className="w-12 h-12 bg-zinc-100 rounded-full flex items-center justify-center mx-auto mb-2 text-zinc-700">
                 <Key className="w-6 h-6" />
               </div>
-              <h3 className="text-base font-bold text-zinc-900">Recuperação de Acesso</h3>
+              <h3 className="text-base font-bold text-zinc-900">Recuperação de acesso</h3>
               <p className="text-xs text-zinc-500 mt-1">
                 Informe o e-mail cadastrado para ver como recuperar o acesso.
               </p>
@@ -1031,14 +1028,14 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                   onClick={() => { setMode('login'); setForgotFeedback(null); }}
                   className="w-full py-2 bg-emerald-600 text-white rounded-lg font-mono font-bold text-xs"
                 >
-                  Voltar ao Login
+                  Voltar ao login
                 </button>
               </div>
             ) : (
               <form onSubmit={handleForgotSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-zinc-700 uppercase tracking-wider font-mono mb-1.5">
-                    Seu E-mail Cadastrado
+                  <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                    Seu e-mail cadastrado
                   </label>
                   <input
                     type="email"
@@ -1060,9 +1057,9 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-mono font-bold uppercase tracking-wider"
+                    className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold"
                   >
-                    Enviar Link
+                    Enviar link
                   </button>
                 </div>
               </form>
@@ -1076,7 +1073,7 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
         {mode === 'profile' && user && (
           <div className="space-y-6 animate-in fade-in">
             {/* User Profile Card */}
-            <div className="bg-gradient-to-br from-zinc-50 to-zinc-100 p-6 rounded-2xl border border-zinc-200">
+            <div className="bg-zinc-50 p-6 rounded-lg">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
                   <div className="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-xl font-mono shadow-md">
@@ -1120,7 +1117,7 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                     type="button"
                     onClick={() => logout()}
                     className="p-2 bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 rounded-xl text-xs transition-colors"
-                    title="Sair da Conta"
+                    title="Sair da conta"
                   >
                     <LogOut className="w-4 h-4" />
                   </button>
@@ -1130,12 +1127,12 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
               {/* Editing Form Toggle */}
               {isEditingProfile && (
                 <div className="mt-6 pt-6 border-t border-zinc-200 space-y-4 animate-in fade-in">
-                  <div className="text-xs font-bold font-mono uppercase text-zinc-900 tracking-wider">
-                    Atualização de Dados Cadastrais & Filosofia
+                  <div className="text-xs font-semibold text-zinc-900">
+                    Atualização de dados cadastrais & filosofia
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-medium text-zinc-700 mb-1">Nome Completo</label>
+                      <label className="block text-xs font-medium text-zinc-700 mb-1">Nome completo</label>
                       <input
                         type="text"
                         value={editName}
@@ -1144,7 +1141,7 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-zinc-700 mb-1">Telefone de Contato</label>
+                      <label className="block text-xs font-medium text-zinc-700 mb-1">Telefone de contato</label>
                       <input
                         type="text"
                         value={editPhone}
@@ -1156,7 +1153,7 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                      <label className="block text-xs font-medium text-zinc-700 mb-1">Aporte Mensal (R$)</label>
+                      <label className="block text-xs font-medium text-zinc-700 mb-1">Aporte mensal (R$)</label>
                       <input
                         type="number"
                         value={editMonthlyContribution}
@@ -1165,7 +1162,7 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-zinc-700 mb-1">Meta de Renda Mensal (R$)</label>
+                      <label className="block text-xs font-medium text-zinc-700 mb-1">Meta de renda mensal (R$)</label>
                       <input
                         type="number"
                         value={editMonthlyDividendGoal}
@@ -1174,7 +1171,7 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-zinc-700 mb-1">Margem de Segurança Padrão (%)</label>
+                      <label className="block text-xs font-medium text-zinc-700 mb-1">Margem de segurança padrão (%)</label>
                       <input
                         type="number"
                         value={editMargin}
@@ -1197,7 +1194,7 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                       onClick={handleSaveProfileUpdates}
                       className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-mono font-bold"
                     >
-                      Salvar Alterações
+                      Salvar alterações
                     </button>
                   </div>
                 </div>
@@ -1208,8 +1205,8 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="bg-white p-5 rounded-xl border border-zinc-200 shadow-xs">
                 <div className="flex items-center justify-between text-zinc-400 mb-2">
-                  <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-500 font-bold">
-                    Filosofia Cadastrada
+                  <span className="text-xs text-zinc-500 font-semibold">
+                    Filosofia cadastrada
                   </span>
                   <Award className="w-4 h-4 text-emerald-600" />
                 </div>
@@ -1221,14 +1218,14 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                       : 'Híbrida B3'}
                 </div>
                 <div className="text-xs text-zinc-500 mt-1">
-                  Margem de Segurança: <strong className="text-zinc-800">{user.profile.defaultMarginOfSafety}%</strong>
+                  Margem de segurança: <strong className="text-zinc-800">{user.profile.defaultMarginOfSafety}%</strong>
                 </div>
               </div>
 
               <div className="bg-white p-5 rounded-xl border border-zinc-200 shadow-xs">
                 <div className="flex items-center justify-between text-zinc-400 mb-2">
-                  <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-500 font-bold">
-                    Meta de Renda Passiva
+                  <span className="text-xs text-zinc-500 font-semibold">
+                    Meta de renda passiva
                   </span>
                   <DollarSign className="w-4 h-4 text-emerald-600" />
                 </div>
@@ -1242,8 +1239,8 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
 
               <div className="bg-white p-5 rounded-xl border border-zinc-200 shadow-xs">
                 <div className="flex items-center justify-between text-zinc-400 mb-2">
-                  <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-500 font-bold">
-                    Ativos Monitorados
+                  <span className="text-xs text-zinc-500 font-semibold">
+                    Ativos monitorados
                   </span>
                   <Layers className="w-4 h-4 text-amber-500" />
                 </div>
@@ -1275,7 +1272,7 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                   }}
                   className="px-3 py-1.5 bg-white border border-zinc-300 hover:bg-zinc-100 rounded-lg font-mono text-zinc-700 font-bold"
                 >
-                  Exportar Cadastro (Backup)
+                  Exportar cadastro (backup)
                 </button>
               </div>
             </div>

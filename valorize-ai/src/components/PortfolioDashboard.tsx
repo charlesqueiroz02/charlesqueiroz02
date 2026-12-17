@@ -138,11 +138,11 @@ export const PortfolioDashboard: React.FC<PortfolioDashboardProps> = ({
 
   if (portfolio.length === 0) {
     return (
-      <div className="bg-white data-grid-border p-12 rounded-xl shadow-sm mt-8 text-center">
+      <div className="bg-white data-grid-border p-12 rounded-xl mt-8 text-center">
         <div className="w-16 h-16 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-4 border border-emerald-100">
           <Briefcase className="w-8 h-8 text-emerald-600" />
         </div>
-        <h3 className="font-serif italic text-xl text-zinc-900 mb-2">Sua carteira está vazia</h3>
+        <h3 className="font-semibold tracking-tight text-xl text-zinc-900 mb-2">Sua carteira está vazia</h3>
         <p className="text-sm text-zinc-600 max-w-md mx-auto leading-relaxed">
           Abra uma ação no Raio-X e toque em "Adicionar à carteira" (ao lado da cotação) para acompanhar resultado, renda e os sinais de Graham e Bazin.
         </p>
@@ -156,11 +156,11 @@ export const PortfolioDashboard: React.FC<PortfolioDashboardProps> = ({
         <div className="flex items-center gap-3">
           <Briefcase className="w-6 h-6 text-emerald-700" />
           <div>
-            <h3 className="font-serif italic text-2xl text-zinc-900">Minha carteira</h3>
+            <h3 className="font-semibold tracking-tight text-2xl text-zinc-900">Minha carteira</h3>
             <p className="text-xs text-zinc-500">
               {isAuthenticated && user
-                ? <span className="text-emerald-700 font-medium">Conta de <strong>{user.profile.name}</strong> · salva neste aparelho</span>
-                : 'Modo convidado · salva neste aparelho'}
+                ? <span className="text-emerald-700 font-medium">Conta de <strong>{user.profile.name}</strong>, salva neste aparelho</span>
+                : 'Modo convidado, salva neste aparelho'}
             </p>
           </div>
         </div>
@@ -190,7 +190,7 @@ export const PortfolioDashboard: React.FC<PortfolioDashboardProps> = ({
           { k: 'Renda anual estimada', v: brl(totals.income, 0), sub: `${brl(totals.income / 12, 0)} por mês (proventos 12m)` },
           { k: 'Yield on cost', v: `${num(totals.yieldOnCost, 1)}%`, sub: `DY a preço de hoje ${num(totals.dy, 1)}%` },
         ].map(c => (
-          <div key={c.k} className="bg-white data-grid-border rounded-xl p-4 shadow-sm">
+          <div key={c.k} className="bg-white data-grid-border rounded-xl p-4">
             <div className="text-[11px] text-zinc-500">{c.k}</div>
             <div className={cn('text-lg sm:text-xl font-mono font-bold mt-1 leading-tight text-zinc-900', c.tone)}>
               {loading && !totals.priced ? <Loader2 className="w-5 h-5 animate-spin text-zinc-400" /> : c.v}
@@ -202,8 +202,8 @@ export const PortfolioDashboard: React.FC<PortfolioDashboardProps> = ({
 
       {/* Gráficos */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <section className="bg-white data-grid-border rounded-xl p-5 shadow-sm">
-          <h4 className="font-serif italic text-lg text-zinc-900">Distribuição</h4>
+        <section className="bg-white data-grid-border rounded-xl p-5">
+          <h4 className="font-semibold tracking-tight text-lg text-zinc-900">Distribuição</h4>
           <p className="text-xs text-zinc-500 mb-2">Por ativo (anel externo) e por setor (anel interno), a preços de hoje.</p>
           <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-4 items-center">
             <div className="h-56" role="img" aria-label={'Distribuição da carteira: ' + allocation.map(a => `${a.name} ${num((a.value / (totals.value || 1)) * 100, 0)}%`).join(', ')}>
@@ -232,8 +232,8 @@ export const PortfolioDashboard: React.FC<PortfolioDashboardProps> = ({
           </div>
         </section>
 
-        <section className="bg-white data-grid-border rounded-xl p-5 shadow-sm">
-          <h4 className="font-serif italic text-lg text-zinc-900">Resultado por posição</h4>
+        <section className="bg-white data-grid-border rounded-xl p-5">
+          <h4 className="font-semibold tracking-tight text-lg text-zinc-900">Resultado por posição</h4>
           <p className="text-xs text-zinc-500 mb-2">Cotação de hoje contra o seu preço médio.</p>
           {resultChart.length ? (
             <div className="h-56" role="img" aria-label={'Resultado por posição: ' + resultChart.map(r => `${r.ticker} ${r.pct}%`).join(', ')}>
@@ -266,7 +266,7 @@ export const PortfolioDashboard: React.FC<PortfolioDashboardProps> = ({
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.97 }}
-              className="bg-white data-grid-border p-4 sm:p-5 rounded-xl shadow-sm"
+              className="bg-white data-grid-border p-4 sm:p-5 rounded-xl"
             >
               <div className="flex flex-col xl:flex-row xl:items-center gap-4">
                 <div className="flex items-center gap-3 xl:w-56 shrink-0">
@@ -281,12 +281,12 @@ export const PortfolioDashboard: React.FC<PortfolioDashboardProps> = ({
 
                 <dl className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-3 flex-grow text-xs">
                   <div>
-                    <dt className="text-zinc-500">Quantidade · médio</dt>
+                    <dt className="text-zinc-500">Quantidade e preço médio</dt>
                     <dd className="font-mono font-bold text-zinc-900">{r.item.quantity} × {brl(r.item.purchasePrice)}</dd>
                   </div>
                   <div>
-                    <dt className="text-zinc-500">Cotação · valor</dt>
-                    <dd className="font-mono font-bold text-zinc-900">{r.price > 0 ? `${brl(r.price)} · ${brl(r.value, 0)}` : '—'}</dd>
+                    <dt className="text-zinc-500">Cotação e valor atual</dt>
+                    <dd className="font-mono font-bold text-zinc-900">{r.price > 0 ? `${brl(r.price)} (${brl(r.value, 0)})` : '—'}</dd>
                   </div>
                   <div>
                     <dt className="text-zinc-500">Resultado</dt>
@@ -295,8 +295,8 @@ export const PortfolioDashboard: React.FC<PortfolioDashboardProps> = ({
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-zinc-500">Renda anual · YoC</dt>
-                    <dd className="font-mono font-bold text-zinc-900">{brl(r.income, 0)} · {num(r.yieldOnCost, 1)}%</dd>
+                    <dt className="text-zinc-500">Renda anual e yield on cost</dt>
+                    <dd className="font-mono font-bold text-zinc-900">{brl(r.income, 0)} ({num(r.yieldOnCost, 1)}%)</dd>
                   </div>
                   <div className="col-span-2 sm:col-span-4 flex flex-wrap items-center gap-2">
                     {r.grahamSignal && r.q && r.q.grahamFair > 0 && (

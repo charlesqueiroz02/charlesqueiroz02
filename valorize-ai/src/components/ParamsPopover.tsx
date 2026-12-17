@@ -28,7 +28,7 @@ export const ParamsPopover: React.FC<ParamsPopoverProps> = ({ minYield, margin, 
         title="Meus parâmetros de Graham e Bazin"
       >
         <SlidersHorizontal className="w-3.5 h-3.5" />
-        <span className="hidden lg:inline font-mono whitespace-nowrap">{num(minYield, 1)}% · {margin}%</span>
+        <span className="hidden lg:inline font-mono whitespace-nowrap">yield {num(minYield, 1)}%, margem {margin}%</span>
       </button>
       {open && (
         <div className="absolute right-0 mt-2 w-72 bg-white border border-zinc-200 rounded-xl shadow-xl p-4 z-50">
@@ -52,7 +52,7 @@ export const ParamsPopover: React.FC<ParamsPopoverProps> = ({ minYield, margin, 
             ))}
           </div>
           <button onClick={() => onChange({ minYield: 6, margin: 20, bazinMode: '5y' })}
-            className="w-full mt-3 text-[11px] text-zinc-500 hover:text-zinc-900">Voltar ao clássico (6% · 20% · 5 anos)</button>
+            className="w-full mt-3 text-[11px] text-zinc-500 hover:text-zinc-900">Voltar ao clássico: yield 6%, margem 20%, média de 5 anos</button>
         </div>
       )}
     </div>

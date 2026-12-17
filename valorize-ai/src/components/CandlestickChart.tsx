@@ -15,7 +15,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
     
     return (
       <div className="bg-white p-3 rounded-lg border border-zinc-200 shadow-lg font-mono text-[11px]">
-        <p className="text-zinc-400 mb-2 uppercase tracking-widest font-bold">Ano {label}</p>
+        <p className="text-zinc-400 mb-2 font-semibold">Ano {label}</p>
         <div className="space-y-1">
           <div className="flex justify-between gap-4">
             <span className="text-zinc-500">FECHAMENTO:</span>
@@ -109,7 +109,7 @@ export const CandlestickChart: React.FC<CandlestickChartProps> = ({ data }) => {
 
   if (validData.length === 0) {
     return (
-      <div className="h-full flex items-center justify-center bg-zinc-50 rounded-lg border border-zinc-100 p-8">
+      <div className="h-full flex items-center justify-center bg-zinc-50 rounded-lg p-8">
         <p className="text-xs text-zinc-400 italic text-center">
           Dados históricos de preço não disponíveis para este ativo no momento.
         </p>
