@@ -4,10 +4,9 @@ numpy>=1.26
 # Servidor web e interface
 fastapi>=0.110
 uvicorn>=0.29
+python-multipart>=0.0.9   # envio de arquivos para a biblioteca
+# Biblioteca: ler PDF
+pypdf>=4.0
 # Testes
 pytest>=8
 httpx>=0.27          # cliente de teste da API
-# Opcional: base aberta (ver README, seção "Modo base aberta")
-# transformers>=4.44
-# peft>=0.12
-# accelerate>=0.33

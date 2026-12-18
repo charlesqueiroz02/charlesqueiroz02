@@ -104,6 +104,11 @@
     <div class="aviso" id="aviso"></div>
     <h2>O que ela lembra</h2>
     <div id="memorias"></div>
+    <h2>Biblioteca <span id="total-biblioteca"></span></h2>
+    <input type="file" id="livro" accept=".pdf,.docx,.txt,.md" multiple hidden>
+    <button id="enviar-livro">+ Adicionar livro ou documento</button>
+    <div class="aviso" id="aviso-biblioteca">PDF, Word ou texto. Ela consulta e cita a página, sem precisar treinar.</div>
+    <div id="livros"></div>
     <h2>Filtro de conteúdo</h2>
     <textarea id="regras" spellcheck="false"></textarea>
     <button id="salvar-filtro">Salvar filtro</button>
@@ -167,9 +172,13 @@ async function enviar(msg) {
 }
 
 function montarMeta(meta, ev, texto) {
-  const fonte = { modelo: "modelo", memoria: "memória", calculadora: "calculadora", data_hora: "relógio", filtro: "filtro" }[ev.fonte] || ev.fonte;
+  const fonte = { modelo: "modelo", memoria: "memória", biblioteca: "biblioteca", calculadora: "calculadora", data_hora: "relógio", filtro: "filtro" }[ev.fonte] || ev.fonte;
   const info = el("span", "", "#" + ev.id + " · " + fonte + (ev.memorias.length ? " · usou " + ev.memorias.length + " memória(s)" : ""));
   meta.append(info);
+  if (ev.fontes && ev.fontes.length) {
+    const citacoes = [...new Set(ev.fontes.map(f => f.citacao))];
+    meta.append(el("span", "", "📖 " + citacoes.join(" · ")));
+  }
   if (ev.fonte === "filtro") return;
   const bom = el("button", "", "👍"), ruim = el("button", "", "👎"), corrigir = el("button", "", "Corrigir");
   const avaliar = async (corpo) => {
@@ -203,6 +212,15 @@ async function atualizar() {
     const d = el("div", "memoria"), x = el("a", "", "✕"); x.title = "Esquecer";
     x.onclick = async () => { await api("/api/memorias/" + m.id, null, "DELETE"); atualizar(); };
     d.append(el("span", "", m.texto), x); lista.append(d);
+  }
+
+  const bib = await (await api("/api/biblioteca")).json();
+  document.getElementById("total-biblioteca").textContent = bib.documentos.length ? `(${bib.documentos.length})` : "";
+  const livros = document.getElementById("livros"); livros.replaceChildren();
+  for (const d of bib.documentos) {
+    const linha = el("div", "memoria"), x = el("a", "", "✕"); x.title = "Remover da biblioteca";
+    x.onclick = async () => { if (confirm("Remover «" + d.titulo + "» da biblioteca?")) { await api("/api/biblioteca/" + d.id, null, "DELETE"); atualizar(); } };
+    linha.append(el("span", "", `${d.titulo} · ${d.palavras.toLocaleString("pt-BR")} palavras`), x); livros.append(linha);
   }
 
   const fila = await (await api("/api/fila")).json();
@@ -258,6 +276,17 @@ document.getElementById("dormir").onclick = async () => {
     : r.status === "rejeitada" ? "A nova versão piorou e foi descartada; a atual foi mantida."
     : "Nada novo para consolidar. Aprove, corrija ou ensine algo primeiro.";
   atualizar();
+};
+document.getElementById("enviar-livro").onclick = () => document.getElementById("livro").click();
+document.getElementById("livro").onchange = async (e) => {
+  const aviso = document.getElementById("aviso-biblioteca");
+  for (const arquivo of e.target.files) {
+    aviso.textContent = `Lendo «${arquivo.name}»…`;
+    const corpo = new FormData(); corpo.append("arquivo", arquivo);
+    const r = await fetch("/api/biblioteca", { method: "POST", headers: chave ? { Authorization: "Bearer " + chave } : {}, body: corpo });
+    aviso.textContent = r.ok ? (j => `«${j.titulo}» adicionado: ${j.trechos} trecho(s).`)(await r.json()) : `«${arquivo.name}»: ` + await erro(r);
+  }
+  e.target.value = ""; atualizar();
 };
 document.getElementById("salvar-filtro").onclick = async () => {
   const r = await api("/api/filtro", { regras: document.getElementById("regras").value }, "PUT");

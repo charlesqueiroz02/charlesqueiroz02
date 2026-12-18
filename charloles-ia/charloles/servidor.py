@@ -25,6 +25,7 @@ Rotas do administrador
   GET  /api/fila · POST /api/fila/revisar {"tipo", "id", "aprovar"}
   GET  /api/filtro · PUT /api/filtro {"regras"}
   POST /api/dormir · POST /api/reverter {"versao"} · GET /api/versoes
+  GET  /api/biblioteca · POST /api/biblioteca (envio de arquivo) · DELETE /api/biblioteca/{id}
 """
 from __future__ import annotations
 
@@ -34,13 +35,15 @@ import os
 import threading
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
+from .biblioteca import FORMATOS
 from .cerebro import Charloles
 
 WEB = Path(__file__).parent / "web" / "index.html"
+TAMANHO_MAXIMO = 50 * 1024 * 1024  # 50 MB por arquivo
 
 
 class Pergunta(BaseModel):
@@ -240,5 +243,36 @@ def criar_app(pasta: str = "cerebro") -> FastAPI:
     @app.get("/api/versoes", dependencies=admin)
     def versoes():
         return ia.memoria.historico_versoes()
+
+    @app.get("/api/biblioteca", dependencies=admin)
+    def biblioteca():
+        return {"documentos": ia.biblioteca.listar(), "totais": ia.biblioteca.estatisticas()}
+
+    @app.post("/api/biblioteca", dependencies=admin)
+    def adicionar_livro(arquivo: UploadFile = File(...)):
+        nome = Path(arquivo.filename or "documento").name  # nunca confia no caminho enviado
+        if Path(nome).suffix.lower() not in FORMATOS:
+            raise HTTPException(422, f"Formato não suportado. Use: {', '.join(sorted(FORMATOS))}")
+        conteudo = arquivo.file.read(TAMANHO_MAXIMO + 1)
+        if len(conteudo) > TAMANHO_MAXIMO:
+            raise HTTPException(413, "Arquivo maior que 50 MB")
+        pasta_arquivos = Path(pasta) / "biblioteca"
+        pasta_arquivos.mkdir(exist_ok=True)
+        destino = pasta_arquivos / nome
+        destino.write_bytes(conteudo)
+        try:
+            return ia.biblioteca.adicionar(destino)
+        except (ValueError, RuntimeError) as e:
+            destino.unlink(missing_ok=True)
+            raise HTTPException(422, str(e))
+        except Exception:
+            destino.unlink(missing_ok=True)
+            raise HTTPException(422, "Não consegui ler esse arquivo. Ele pode estar danificado ou protegido.")
+
+    @app.delete("/api/biblioteca/{doc_id}", dependencies=admin)
+    def remover_livro(doc_id: int):
+        if not ia.biblioteca.remover(doc_id):
+            raise HTTPException(404, "Documento não encontrado")
+        return {"ok": True}
 
     return app

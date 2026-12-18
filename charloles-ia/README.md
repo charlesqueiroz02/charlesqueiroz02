@@ -10,6 +10,7 @@ Inteligência artificial **própria**, escrita do zero em Python/PyTorch: sem AP
 | Cérebro | `charloles/modelo.py` | Transformer da mesma família do Llama/Qwen: RMSNorm, RoPE, SwiGLU, atenção com GQA e FlashAttention, cache KV para gerar rápido. |
 | Treino | `charloles/treino.py` | AdamW, aquecimento + cosseno, corte de gradiente, precisão mista em GPU, checkpoints atômicos. |
 | Memória | `charloles/memoria.py` | SQLite + busca BM25 (RAG): o que ela aprende numa conversa já vale na próxima resposta. |
+| Biblioteca | `charloles/biblioteca.py` | Livros e documentos (PDF, Word, TXT) para consulta, com busca de texto completo e citação da página. |
 | Ferramentas | `charloles/ferramentas.py` | Calculadora segura, data e hora, "lembre que…". Fácil de acrescentar novas. |
 | Aprendizado contínuo | `charloles/cerebro.py` | O ciclo regenerativo (abaixo). |
 | API + interface | `charloles/servidor.py`, `charloles/web/` | FastAPI com respostas em tempo real e tela de chat com 👍 👎 e Corrigir. |
@@ -20,7 +21,7 @@ Inteligência artificial **própria**, escrita do zero em Python/PyTorch: sem AP
 2. **Dormindo** (`dormir`). O que foi aprovado, corrigido e ensinado é gravado nos **pesos** do modelo. Durante esse treino ela também revisita o que já sabia (*replay*), para não esquecer.
 3. **Regeneração com segurança.** A versão nova só substitui a atual se **melhorar no conteúdo novo sem piorar no antigo**. Se piorar, é descartada. Toda versão aceita fica guardada e pode ser restaurada (`reverter`).
 
-Há também uma **checagem anti-invenção**: quando existe uma memória que responde à pergunta e o modelo responde com palavras que não estão nela, a Charloles responde com a própria memória ("Pelo que aprendi: …").
+Há também uma **checagem anti-invenção**: quando existe uma memória ou um trecho de livro que responde à pergunta e o modelo responde com palavras que não estão nele, a Charloles responde com a própria fonte ("Pelo que aprendi: …" ou "Segundo «Livro», p. 12: …").
 
 ## Como usar
 
@@ -35,8 +36,60 @@ python cli.py ensinar "O escritório fica na Avenida Beira Mar."
 python cli.py dormir                # consolida o aprendizado nos pesos
 python cli.py estado                # versões, memórias, conversas
 python cli.py reverter v0000        # volta para uma versão anterior
-pytest testes/                      # testes automáticos (≈10 s)
+pytest testes/                      # testes automáticos (≈15 s)
 ```
+
+## Livros, leitura e memória
+
+A Charloles tem três jeitos de guardar o que aprende, e cada um serve para uma coisa:
+
+| | Biblioteca | Ler (`ler`) | Contexto |
+|---|---|---|---|
+| O que é | Estante de consulta | Estudar o livro | Memória de curto prazo |
+| Para quê | Saber **o conteúdo** com precisão | Escrever melhor e no estilo dos livros | Lembrar mais da conversa atual |
+| Treina? | Não: vale na hora | Sim (minutos a horas) | Sim, uma vez |
+| Inventa? | Não: cita título e página | Pode misturar fatos | — |
+
+**Na prática:** coloque manuais, políticas e livros na **biblioteca**. Use o **ler** quando tiver bastante texto (centenas de páginas ou mais) para ela escrever melhor.
+
+### Biblioteca (consulta, sem treino)
+
+```bash
+python cli.py biblioteca adicionar manual.pdf politicas.docx livros/   # arquivos ou pastas
+python cli.py biblioteca listar
+python cli.py biblioteca buscar "quanto custa o plano premium"         # testa a busca
+python cli.py biblioteca remover 3
+```
+
+No Painel do administrador: **Biblioteca → + Adicionar livro ou documento** (até 50 MB por arquivo, também pelo celular).
+
+- Ela divide cada documento em trechos de ~150 palavras, sem atravessar a virada de página, e acha as frases que respondem à pergunta mesmo com outras palavras ("cancelar" encontra "cancelamento").
+- A resposta mostra a fonte: 📖 «Manual do Cliente», p. 3.
+- PDF escaneado (foto da página) não tem texto: ele precisa passar por OCR antes.
+
+### Ler (continuar o pré-treino)
+
+```bash
+python cli.py ler livros/                  # .txt, .md, .pdf, .docx
+python cli.py ler livros/ --biblioteca     # estuda e também guarda na biblioteca
+```
+
+Ela estuda o texto novo e, ao mesmo tempo, revisa o que já sabia, para não esquecer como conversar. Vale a mesma regra do "dormir": a versão nova só é aceita se aprender o texto novo sem piorar o antigo (tolerância de 10%, ajustável com `--tolerancia`). Se aceita, o texto passa a fazer parte da revisão das próximas vezes. O número de passos é calculado pelo tamanho do texto (ou use `--passos`).
+
+No teste, ao ler um texto de 1.600 palavras que nunca tinha visto, o erro dela nesse texto caiu de 8,9 para 5,0 em 20 segundos, e o conhecimento antigo melhorou (1,61 → 1,47).
+
+O vocabulário (tokenizador) é o que foi criado no `criar`: palavras novas funcionam, mas ocupam mais tokens. Se o assunto mudar muito, vale recriar o cérebro com todos os textos juntos.
+
+### Contexto (memória de curto prazo)
+
+```bash
+python cli.py criar --contexto 1024       # já nasce com 1.024 tokens
+python cli.py ampliar-contexto 1024       # amplia um cérebro que já existe
+```
+
+Com mais contexto ela lembra de mais turnos da conversa e cabem mais trechos da biblioteca em cada resposta. O custo: cada resposta fica mais lenta e o treino usa mais memória. Para ampliar, ela pratica com textos longos e conversas longas, e a mudança só é aceita se melhorar. Com pouco texto (menos de 100 tokens por posição do contexto, ex.: 51 mil para 512), ela avisa: a ampliação tende a ser rejeitada ou a melhorar pouco. Use o `ler` antes.
+
+No teste, ampliar de 256 para 512 tokens foi aceito, e uma conversa de 7 perguntas coube inteira no contexto.
 
 ## Segurança e proteções
 
@@ -134,7 +187,7 @@ Com os dados de exemplo, o teste mostrou: ela responde certo "Quem é você?", "
 
 **Como crescer:**
 
-1. **Mais texto em português** em `dados/textos/` (`.txt` ou `.md`): textos que você tem direito de usar, documentos da empresa, a Wikipédia em português (dumps.wikimedia.org), o Corpus Carolina (USP).
+1. **Mais texto em português** em `dados/textos/` (`.txt`, `.md`, `.pdf` ou `.docx`) para um cérebro novo, ou com `python cli.py ler` num cérebro existente: textos que você tem direito de usar, documentos da empresa, a Wikipédia em português (dumps.wikimedia.org), o Corpus Carolina (USP).
 2. **Mais conversas** em `dados/conversas.jsonl`, uma por linha, no formato:
    `{"mensagens": [{"papel": "usuario", "texto": "..."}, {"papel": "charloles", "texto": "..."}]}`.
    As conversas que os usuários aprovam e corrigem pelo app viram dados novos sozinhas.
@@ -151,5 +204,5 @@ charloles-ia/
   dados/textos/             textos para o pré-treino
   dados/conversas.jsonl     conversas de exemplo
   testes/                   testes automáticos
-  cerebro/                  (criado pelo treino; fica fora do git) pesos, versões, memória
+  cerebro/                  (criado pelo treino; fica fora do git) pesos, versões, memória, biblioteca
 ```

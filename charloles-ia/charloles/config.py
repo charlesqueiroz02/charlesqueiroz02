@@ -61,6 +61,7 @@ class ConfigAprendizado:
     tolerancia_piora: float = 0.05   # aceita até 5% de piora na avaliação antiga
     min_exemplos: int = 1            # mínimo de exemplos novos para consolidar
     memorias_no_contexto: int = 3    # quantas memórias recuperadas entram no prompt
+    trechos_no_contexto: int = 2     # quantas frases da biblioteca entram no prompt
     versoes_guardadas: int = 5
     verificar_fidelidade: bool = True  # evita contradizer uma memória relevante
 

@@ -9,6 +9,9 @@
   python cli.py reverter  v0002
   python cli.py servir    [--porta 8000] [--celular]
   python cli.py fila | aprovar fato 3 | rejeitar correcao 7
+  python cli.py biblioteca adicionar livro.pdf | listar | remover 2 | buscar "pergunta"
+  python cli.py ler dados/livros/ [--biblioteca]
+  python cli.py ampliar-contexto 1024
   python cli.py exportar-dados <sessao> | apagar-dados <sessao>
 """
 from __future__ import annotations
@@ -30,7 +33,7 @@ def cmd_criar(a):
     print(f"{len(textos)} arquivo(s) de texto, {len(conversas)} conversa(s) de exemplo")
     Charloles.criar(
         a.cerebro, textos, conversas, preset=a.preset, tamanho_vocab=a.vocab,
-        passos_pretreino=a.passos, passos_chat=a.passos_chat, lote=a.lote,
+        passos_pretreino=a.passos, passos_chat=a.passos_chat, lote=a.lote, contexto=a.contexto,
     )
 
 
@@ -89,6 +92,80 @@ def cmd_ensinar(a):
         print("guardado" if ia.ensinar(a.fato) else "já sabia disso")
     except ValueError as e:
         sys.exit(str(e))
+
+
+def cmd_ler(a):
+    from charloles import Charloles
+
+    ia = Charloles(a.cerebro)
+    textos = []
+    for caminho in a.caminhos:
+        textos += ler_textos(caminho, log=print)
+    if not textos:
+        sys.exit("Nenhum texto encontrado (formatos: .txt, .md, .pdf, .docx).")
+    try:
+        r = ia.ler(textos, passos=a.passos, tolerancia=a.tolerancia)
+    except ValueError as e:
+        sys.exit(str(e))
+    print(json.dumps(r, ensure_ascii=False, indent=2))
+    if a.biblioteca:
+        for caminho in a.caminhos:
+            _adicionar_na_biblioteca(ia.biblioteca, caminho)
+
+
+def _n(x: int) -> str:
+    """Número com ponto de milhar, como no Brasil: 12.345"""
+    return f"{x:,}".replace(",", ".")
+
+
+def _adicionar_na_biblioteca(bib, caminho):
+    from pathlib import Path
+
+    from charloles.biblioteca import FORMATOS
+
+    p = Path(caminho)
+    arquivos = [p] if p.is_file() else sorted(x for x in p.rglob("*") if x.suffix.lower() in FORMATOS)
+    for arq in arquivos:
+        try:
+            d = bib.adicionar(arq)
+            print(f"📚 [{d['id']}] {d['titulo']}: {d['trechos']} trecho(s), {_n(d['palavras'])} palavras")
+        except (ValueError, RuntimeError) as e:
+            print(f"⚠️  {arq.name}: {e}")
+
+
+def cmd_biblioteca(a):
+    from charloles.biblioteca import Biblioteca
+
+    bib = Biblioteca(f"{a.cerebro}/biblioteca.db")
+    if a.acao == "adicionar":
+        for caminho in a.args:
+            _adicionar_na_biblioteca(bib, caminho)
+    elif a.acao == "listar":
+        docs = bib.listar()
+        for d in docs:
+            print(f"[{d['id']}] {d['titulo']} — {d['trechos']} trecho(s), {_n(d['palavras'])} palavras")
+        e = bib.estatisticas()
+        print(f"\n{e['documentos']} documento(s), {_n(e['palavras'])} palavras" if docs
+              else "Biblioteca vazia. Adicione com: python cli.py biblioteca adicionar livro.pdf")
+    elif a.acao == "remover":
+        for id_ in a.args:
+            print(("removido " if bib.remover(int(id_)) else "não encontrado ") + id_)
+    elif a.acao == "buscar":
+        pergunta = " ".join(a.args)
+        for t in bib.frases_relevantes(pergunta, n_frases=5):
+            print(f"{t.citacao()}: {t.texto}")
+
+
+def cmd_ampliar_contexto(a):
+    from charloles import Charloles
+
+    ia = Charloles(a.cerebro)
+    try:
+        r = ia.ampliar_contexto(a.tamanho, passos=a.passos)
+    except ValueError as e:
+        sys.exit(str(e))
+    print(json.dumps(r, ensure_ascii=False, indent=2))
+    print(f"Contexto atual: {ia.cfg.modelo.contexto} tokens")
 
 
 def cmd_fila(a):
@@ -201,7 +278,27 @@ def main():
     c.add_argument("--passos", type=int, default=1500, help="passos de pré-treino")
     c.add_argument("--passos-chat", type=int, default=500)
     c.add_argument("--lote", type=int, default=16)
+    c.add_argument("--contexto", type=int, default=None,
+                   help="memória de curto prazo em tokens (padrão: a do preset, ex.: mini=256)")
     c.set_defaults(f=cmd_criar)
+
+    le = sub.add_parser("ler", help="continua o pré-treino com livros/textos novos")
+    le.add_argument("caminhos", nargs="+", help="arquivos ou pastas (.txt, .md, .pdf, .docx)")
+    le.add_argument("--passos", type=int, default=None, help="padrão: calculado pelo tamanho do texto")
+    le.add_argument("--tolerancia", type=float, default=None,
+                    help="piora aceita no conhecimento antigo (padrão 0.10 = 10%%)")
+    le.add_argument("--biblioteca", action="store_true", help="também guarda os arquivos na biblioteca")
+    le.set_defaults(f=cmd_ler)
+
+    b = sub.add_parser("biblioteca", help="livros e documentos para consulta (sem treino)")
+    b.add_argument("acao", choices=["adicionar", "listar", "remover", "buscar"])
+    b.add_argument("args", nargs="*", help="arquivos/pastas, ids ou a pergunta")
+    b.set_defaults(f=cmd_biblioteca)
+
+    am = sub.add_parser("ampliar-contexto", help="aumenta a memória de curto prazo")
+    am.add_argument("tamanho", type=int, help="novo contexto em tokens, ex.: 512, 1024, 2048")
+    am.add_argument("--passos", type=int, default=None, help="padrão: calculado pelo tamanho do corpus")
+    am.set_defaults(f=cmd_ampliar_contexto)
 
     sub.add_parser("conversar", help="conversa no terminal").set_defaults(f=cmd_conversar)
 

@@ -23,14 +23,31 @@ PARADAS = set(
     "a o e de da do das dos em no na nos nas um uma uns umas para por com sem que se é "
     "ao à às aos os as ou mas como mais menos muito já não sim eu tu ele ela nós vós eles "
     "elas me te lhe meu minha seu sua isso isto esse essa este esta qual quais quem onde "
-    "quando foi ser ter há são está estão era".split()
+    "quando foi ser ter há são está estão era "
+    # palavras de pedido: dizem COMO se pergunta, não SOBRE O QUE
+    "posso pode podemos podem quero quiser queria gostaria preciso saber dizer diga fale "
+    "conte explique você vocês vc".split()
 )
 
 
 def normalizar(texto: str) -> list[str]:
+    """Palavras-chave: minúsculas, sem acento e sem palavras vazias (de, que, o…)."""
     texto = unicodedata.normalize("NFKD", texto.lower())
     texto = "".join(c for c in texto if not unicodedata.combining(c))
     return [t for t in re.findall(r"\w+", texto) if t not in PARADAS and len(t) > 1]
+
+
+TAMANHO_RAIZ = 5
+
+
+def raizes(texto: str) -> list[str]:
+    """Raiz de cada palavra-chave (os primeiros 5 caracteres).
+
+    Junta as variações de uma palavra: cancelar/cancelamento → "cance",
+    plano/planos → "plano", começou/começa → "comec". Simples, mas ajuda muito a
+    achar a resposta escrita com outras palavras.
+    """
+    return [p[:TAMANHO_RAIZ] for p in normalizar(texto)]
 
 
 class Memoria:
@@ -93,7 +110,7 @@ class Memoria:
 
     def _montar_indice(self):
         rows = self.db.execute("SELECT id, texto FROM memorias WHERE status = 'aprovada'").fetchall()
-        docs = [(r["id"], r["texto"], Counter(normalizar(r["texto"]))) for r in rows]
+        docs = [(r["id"], r["texto"], Counter(raizes(r["texto"]))) for r in rows]
         df: Counter = Counter()
         for _, _, tf in docs:
             df.update(tf.keys())
@@ -105,7 +122,7 @@ class Memoria:
         if self._indice is None:
             self._montar_indice()
         docs, df, media = self._indice
-        termos = normalizar(consulta)
+        termos = raizes(consulta)
         if not docs or not termos:
             return []
         N, k1, b = len(docs), 1.5, 0.75

@@ -11,6 +11,10 @@ Ciclo regenerativo
 3. Regeneração com segurança: a nova versão só substitui a atual se não piorar no
    conhecimento antigo e melhorar no novo. Caso contrário é descartada. Toda versão
    aceita fica guardada e pode ser restaurada (`reverter`).
+
+A mesma regra de segurança vale para `ler()` (continuar o pré-treino com livros novos)
+e `ampliar_contexto()` (aumentar a memória de curto prazo). Livros inteiros para
+consulta ficam na `biblioteca`, sem treino.
 """
 from __future__ import annotations
 
@@ -26,6 +30,7 @@ from typing import Iterator
 import numpy as np
 import torch
 
+from .biblioteca import Biblioteca, Trecho
 from .config import Config, ConfigModelo
 from .dados import (
     ConjuntoConversas, CorpusTokens, PROMPT_SISTEMA, exemplos_com_memoria, formatar_conversa,
@@ -33,7 +38,7 @@ from .dados import (
 )
 from .ferramentas import extrair_ensino, usar_ferramentas
 from .filtro import RESPOSTA_PADRAO, Filtro
-from .memoria import Memoria, normalizar
+from .memoria import Memoria, raizes
 from .modelo import CharlolesGPT
 from .tokenizador import Tokenizador
 from .treino import avaliar, carregar_checkpoint, dispositivo_padrao, salvar_checkpoint, treinar
@@ -46,6 +51,7 @@ class Charloles:
     ARQ_CONVERSAS = "conversas_base.jsonl"
     ARQ_MEMORIA = "memoria.db"
     ARQ_FILTRO = "filtro.txt"
+    ARQ_BIBLIOTECA = "biblioteca.db"
 
     def __init__(self, pasta: str | Path = "cerebro", dispositivo: str | None = None) -> None:
         self.pasta = Path(pasta)
@@ -59,6 +65,7 @@ class Charloles:
         self.versao = extra.get("versao", 0)
         self.memoria = Memoria(self.pasta / self.ARQ_MEMORIA)
         self.filtro = Filtro(self.pasta / self.ARQ_FILTRO)
+        self.biblioteca = Biblioteca(self.pasta / self.ARQ_BIBLIOTECA)
         self.sessoes: dict[str, list[dict]] = {}
         self._parar = {self.tok.id("<|fim_turno|>"), self.tok.id("<|fim|>"),
                        self.tok.id("<|usuario|>"), self.tok.id("<|inicio|>")}
@@ -76,6 +83,7 @@ class Charloles:
         passos_chat: int = 500,
         lote: int = 16,
         dispositivo: str | None = None,
+        contexto: int | None = None,
         log=print,
     ) -> "Charloles":
         """Nasce um cérebro novo: tokenizador → pré-treino → ajuste de chat."""
@@ -100,9 +108,12 @@ class Charloles:
                 f.write(json.dumps({"mensagens": c}, ensure_ascii=False) + "\n")
 
         cfg = Config(modelo=ConfigModelo.preset(preset, tamanho_vocab=tok.tamanho))
+        if contexto:
+            cfg.modelo.contexto = contexto
         cfg.treino.lote = lote
         modelo = CharlolesGPT(cfg.modelo)
-        log(f"3/4 Pré-treino: {modelo.num_parametros() / 1e6:.2f}M parâmetros em {dispositivo}")
+        log(f"3/4 Pré-treino: {modelo.num_parametros() / 1e6:.2f}M parâmetros, "
+            f"contexto de {cfg.modelo.contexto} tokens, em {dispositivo}")
         corpus = CorpusTokens(pasta / cls.ARQ_CORPUS, cfg.modelo.contexto)
         treinar(
             modelo, cfg,
@@ -136,34 +147,50 @@ class Charloles:
         return cls(pasta, dispositivo)
 
     # ================================================================ conversa
-    def _preparar(self, mensagem: str, sessao: str) -> tuple[list[int], list[str], int]:
+    def _contextos(self, mensagem: str) -> list[Trecho]:
+        """Memórias ensinadas + frases da biblioteca, das mais às menos relevantes."""
+        ap = self.cfg.aprendizado
+        itens = [Trecho("", None, m) for m in self.memoria.buscar(mensagem, k=ap.memorias_no_contexto)]
+        itens += self.biblioteca.frases_relevantes(mensagem, n_frases=ap.trechos_no_contexto)
+        chaves = set(raizes(mensagem))
+        if chaves:
+            itens.sort(key=lambda t: len(chaves & set(raizes(t.texto))) / len(chaves), reverse=True)
+        return itens
+
+    @staticmethod
+    def _para_prompt(t: Trecho) -> str:
+        return f"{t.citacao()}: {t.texto}" if t.documento else t.texto
+
+    def _preparar(self, mensagem: str, sessao: str,
+                  contextos: list[Trecho] | None = None) -> tuple[list[int], list[Trecho], int]:
         """Monta o prompt sem nunca cortar as instruções do sistema.
 
         A resposta tem um espaço mínimo garantido (1/3 do contexto). O resto é do
-        prompt: se não couber, saem primeiro os turnos antigos, depois as memórias
-        menos relevantes e, por último, o começo de uma mensagem muito longa.
-        Devolve (ids, memórias usadas, máximo de tokens para a resposta).
+        prompt: se não couber, saem primeiro os turnos antigos, depois as memórias e
+        trechos menos relevantes e, por último, o começo de uma mensagem muito longa.
+        Devolve (ids, contextos usados, máximo de tokens para a resposta).
         """
         ctx = self.cfg.modelo.contexto
         limite = ctx - min(self.cfg.geracao.max_tokens, ctx // 3)
-        memorias = self.memoria.buscar(mensagem, k=self.cfg.aprendizado.memorias_no_contexto)
+        contextos = list(self._contextos(mensagem) if contextos is None else contextos)
         historico = self.sessoes.get(sessao, [])
         msgs = historico + [{"papel": "usuario", "texto": mensagem}]
         while True:
-            ids, _ = formatar_conversa(self.tok, msgs, memorias=memorias, para_gerar=True)
+            ids, _ = formatar_conversa(self.tok, msgs, memorias=[self._para_prompt(c) for c in contextos],
+                                       para_gerar=True)
             if len(ids) <= limite:
                 break
             if len(msgs) > 1:
                 msgs = msgs[2:] if len(msgs) > 2 else msgs[-1:]
-            elif memorias:
-                memorias = memorias[:-1]
+            elif contextos:
+                contextos = contextos[:-1]
             else:
                 texto = msgs[0]["texto"]
                 corte = max(1, len(texto) * 4 // 5)
                 msgs = [{"papel": "usuario", "texto": texto[-corte:]}]
                 if corte == 1:
                     break
-        return ids, memorias, max(1, ctx - len(ids))
+        return ids, contextos, max(1, ctx - len(ids))
 
     def responder_stream(self, mensagem: str, sessao: str = "padrao", admin: bool = True) -> Iterator[dict]:
         """Gera a resposta em pedaços. O último evento traz {'fim': True, 'id': ...}.
@@ -172,7 +199,7 @@ class Charloles:
         """
         mensagem = mensagem.strip()
         fonte = "modelo"
-        memorias: list[str] = []
+        contextos: list[Trecho] = []
 
         bloqueio = self.filtro.verificar(mensagem)
         fato = extrair_ensino(mensagem) if not bloqueio else None
@@ -190,7 +217,10 @@ class Charloles:
             fonte, resposta = ferramenta
             yield {"texto": resposta}
         else:
-            ids, memorias, max_novos = self._preparar(mensagem, sessao)
+            # a checagem de fidelidade usa tudo o que foi encontrado, mesmo o que não
+            # coube no prompt: se o modelo nem viu o livro, responder pelo livro é o certo
+            contextos = self._contextos(mensagem)
+            ids, _, max_novos = self._preparar(mensagem, sessao, contextos)
             geracao = dataclasses.replace(self.cfg.geracao,
                                           max_tokens=min(self.cfg.geracao.max_tokens, max_novos))
             gerados: list[int] = []
@@ -212,39 +242,50 @@ class Charloles:
             else:
                 if resposta[len(ja_enviado):]:
                     yield {"texto": resposta[len(ja_enviado):]}
-                ancorada = self._verificar_fidelidade(mensagem, resposta, memorias)
+                ancorada = self._verificar_fidelidade(mensagem, resposta, contextos)
                 if ancorada:
-                    resposta, fonte = ancorada, "memoria"
+                    resposta, fonte = ancorada
                     yield {"substituir": resposta}
 
         historico = self.sessoes.setdefault(sessao, [])
         historico += [{"papel": "usuario", "texto": mensagem}, {"papel": "charloles", "texto": resposta}]
         del historico[:-20]
         id_ = self.memoria.registrar(mensagem, resposta, sessao)
-        yield {"fim": True, "id": id_, "resposta": resposta, "fonte": fonte, "memorias": memorias}
+        yield {
+            "fim": True, "id": id_, "resposta": resposta, "fonte": fonte,
+            "memorias": [c.texto for c in contextos if not c.documento],
+            "fontes": [{"documento": c.documento, "pagina": c.pagina, "citacao": c.citacao()}
+                       for c in contextos if c.documento],
+        }
 
-    def _verificar_fidelidade(self, pergunta: str, resposta: str, memorias: list[str]) -> str | None:
-        """Checagem anti-alucinação para respostas com memória.
+    def _verificar_fidelidade(self, pergunta: str, resposta: str,
+                              contextos: list[Trecho]) -> tuple[str, str] | None:
+        """Checagem anti-alucinação para respostas com memória ou biblioteca.
 
-        Se a melhor memória cobre a pergunta (≥ metade das palavras-chave) e a resposta
-        traz palavras que não vêm nem da memória nem da pergunta, o modelo provavelmente
-        inventou: respondemos com a própria memória. Modelos maiores, que copiam bem,
-        passam na checagem e quase nunca são substituídos.
+        Se uma memória/frase cobre a pergunta (≥ metade das palavras-chave) e a resposta
+        traz palavras que não vêm nem dos contextos nem da pergunta, o modelo provavelmente
+        inventou: respondemos com o próprio contexto, citando a fonte. Modelos maiores,
+        que copiam bem, passam na checagem e quase nunca são substituídos.
+        Devolve (resposta, fonte) ou None.
         """
-        if not memorias or not self.cfg.aprendizado.verificar_fidelidade:
+        if not contextos or not self.cfg.aprendizado.verificar_fidelidade:
             return None
-        chaves = set(normalizar(pergunta))
-        memoria = set(normalizar(memorias[0]))
-        if not chaves or len(chaves & memoria) / len(chaves) < 0.5:
+        chaves = set(raizes(pergunta))
+        if not chaves:
             return None
-        apoio = memoria | chaves
-        for m in memorias[1:]:
-            apoio |= set(normalizar(m))
-        palavras = normalizar(resposta)
+        melhor = max(contextos, key=lambda c: len(chaves & set(raizes(c.texto))))
+        if len(chaves & set(raizes(melhor.texto))) / len(chaves) < 0.5:
+            return None
+        apoio = set(chaves)
+        for c in contextos:
+            apoio |= set(raizes(c.texto))
+        palavras = raizes(resposta)
         if palavras and sum(p in apoio for p in palavras) / len(palavras) >= 0.8:
             return None
-        texto = memorias[0].rstrip(".")
-        return f"Pelo que aprendi: {texto}."
+        texto = melhor.texto.rstrip(".")
+        if melhor.documento:
+            return f"Segundo {melhor.citacao()}: {texto}.", "biblioteca"
+        return f"Pelo que aprendi: {texto}.", "memoria"
 
     def responder(self, mensagem: str, sessao: str = "padrao", admin: bool = True) -> dict:
         final = {}
@@ -289,6 +330,80 @@ class Charloles:
             )
         return resultado
 
+    # ============================================ regeneração com segurança
+    def _replay(self, ctx: int, lote: int):
+        """Conhecimento antigo para revisar: conversas, leitura de memória e corpus."""
+        antigos = (ler_conversas(self.pasta / self.ARQ_CONVERSAS) + self.memoria.exemplos_antigos()
+                   + exemplos_com_memoria(100, semente=self.versao + 1))
+        conj = ConjuntoConversas(self.tok, antigos, ctx) if antigos else None
+        if conj is not None and not len(conj):
+            conj = None
+        corpus = (CorpusTokens(self.pasta / self.ARQ_CORPUS, ctx)
+                  if (self.pasta / self.ARQ_CORPUS).exists() else None)
+        dev = self.dispositivo
+
+        def lote_replay():
+            if conj and (corpus is None or random.random() < 0.5):
+                return conj.lote(lote, dev)
+            return corpus.lote(lote, "treino", dev)
+
+        def medir_antigo(modelo) -> float:
+            partes = []
+            if conj:
+                partes.append(avaliar(modelo, lambda: conj.lote(lote, dev), 5, dev))
+            if corpus:
+                partes.append(avaliar(modelo, lambda: corpus.lote(lote, "validacao", dev), 5, dev))
+            return sum(partes) / len(partes) if partes else 0.0
+
+        return lote_replay, medir_antigo, bool(conj or corpus)
+
+    def _regenerar(self, *, base: CharlolesGPT, cfg: Config, lote_treino, medir_antigo, medir_novo,
+                   passos: int, lr: float, tolerancia: float, motivo: str, exemplos: int,
+                   ao_aceitar=None, log=print) -> dict:
+        """Treina uma cópia de `base`; só troca o cérebro se ela passar na prova.
+
+        Passa se melhorar no conteúdo novo sem piorar o antigo além da `tolerancia`.
+        """
+        def medir(modelo):
+            torch.manual_seed(0)
+            random.seed(0)
+            np.random.seed(0)
+            return medir_antigo(modelo), medir_novo(modelo)
+
+        antigo_antes, novo_antes = medir(base)
+        log(f"Antes  → conhecimento antigo: {antigo_antes:.4f} | novo: {novo_antes:.4f}")
+        candidato = copy.deepcopy(base)
+        treinar(candidato, cfg, lote_treino, None, self.dispositivo, passos=passos,
+                lr=lr, lr_min=lr / 10, aquecimento=min(50, max(1, passos // 10)), log=log)
+        antigo_depois, novo_depois = medir(candidato)
+        log(f"Depois → conhecimento antigo: {antigo_depois:.4f} | novo: {novo_depois:.4f}")
+
+        aceita = antigo_depois <= antigo_antes * (1 + tolerancia) and novo_depois < novo_antes
+        arquivo = ""
+        if aceita:
+            self.versao += 1
+            self.modelo, self.cfg = candidato, cfg
+            pasta_v = self.pasta / "versoes"
+            pasta_v.mkdir(exist_ok=True)
+            arquivo = str(pasta_v / f"v{self.versao:04d}.pt")
+            salvar_checkpoint(self.modelo, self.cfg, Path(arquivo), extra={"versao": self.versao})
+            shutil.copy(arquivo, self.pasta / self.ARQ_MODELO)
+            if ao_aceitar:
+                ao_aceitar()
+            self._podar_versoes()
+            log(f"✅ Regeneração aceita: versão {self.versao}")
+        else:
+            log("↩️  Regeneração rejeitada: a versão atual foi mantida.")
+        self.memoria.registrar_versao(arquivo, antigo_antes, antigo_depois, exemplos, aceita,
+                                      f"{motivo}: novo {novo_antes:.4f}→{novo_depois:.4f}")
+        return {
+            "status": "aceita" if aceita else "rejeitada",
+            "versao": self.versao,
+            "exemplos": exemplos,
+            "antigo": [antigo_antes, antigo_depois],
+            "novo": [novo_antes, novo_depois],
+        }
+
     def dormir(self, passos: int | None = None, log=print) -> dict:
         """Consolida o que foi aprendido nos pesos, com replay e validação."""
         ap = self.cfg.aprendizado
@@ -296,75 +411,110 @@ class Charloles:
         if len(novos) < ap.min_exemplos:
             return {"status": "nada_a_aprender", "exemplos": len(novos)}
 
-        ctx = self.cfg.modelo.contexto
-        dev = self.dispositivo
+        ctx, dev = self.cfg.modelo.contexto, self.dispositivo
         lote = min(self.cfg.treino.lote, 8)
-        antigos = (ler_conversas(self.pasta / self.ARQ_CONVERSAS) + self.memoria.exemplos_antigos()
-                   + exemplos_com_memoria(100, semente=self.versao + 1))
         conj_novos = ConjuntoConversas(self.tok, novos, ctx)
-        conj_antigos = ConjuntoConversas(self.tok, antigos, ctx) if antigos else None
-        corpus = (CorpusTokens(self.pasta / self.ARQ_CORPUS, ctx)
-                  if (self.pasta / self.ARQ_CORPUS).exists() else None)
-
-        def lote_replay():
-            if conj_antigos and len(conj_antigos) and (corpus is None or random.random() < 0.5):
-                return conj_antigos.lote(lote, dev)
-            return corpus.lote(lote, "treino", dev)
+        lote_replay, medir_antigo, tem_replay = self._replay(ctx, lote)
 
         def lote_misto():
-            if (conj_antigos or corpus) and random.random() < ap.proporcao_replay:
+            if tem_replay and random.random() < ap.proporcao_replay:
                 return lote_replay()
             return conj_novos.lote(lote, dev)
 
-        def medir(modelo) -> tuple[float, float]:
-            torch.manual_seed(0)
-            random.seed(0)
-            np.random.seed(0)
-            antigo = []
-            if conj_antigos and len(conj_antigos):
-                antigo.append(avaliar(modelo, lambda: conj_antigos.lote(lote, dev), 5, dev))
-            if corpus:
-                antigo.append(avaliar(modelo, lambda: corpus.lote(lote, "validacao", dev), 5, dev))
-            novo = avaliar(modelo, lambda: conj_novos.lote(lote, dev), 5, dev)
-            return (sum(antigo) / len(antigo) if antigo else 0.0), novo
+        return self._regenerar(
+            base=self.modelo, cfg=self.cfg, lote_treino=lote_misto, medir_antigo=medir_antigo,
+            medir_novo=lambda m: avaliar(m, lambda: conj_novos.lote(lote, dev), 5, dev),
+            passos=passos or ap.passos_consolidacao, lr=ap.lr_consolidacao,
+            tolerancia=ap.tolerancia_piora, motivo="dormir", exemplos=len(novos),
+            ao_aceitar=lambda: self.memoria.marcar_consolidadas(ids_inter, ids_mem), log=log,
+        )
 
-        antigo_antes, novo_antes = medir(self.modelo)
-        log(f"Antes  → conhecimento antigo: {antigo_antes:.4f} | novo: {novo_antes:.4f}")
+    def ler(self, textos: list[str], passos: int | None = None, tolerancia: float | None = None,
+            log=print) -> dict:
+        """Continua o pré-treino com textos novos (livros), sem começar do zero.
 
-        candidato = copy.deepcopy(self.modelo)
-        passos = passos or ap.passos_consolidacao
-        treinar(candidato, self.cfg, lote_misto, None, dev, passos=passos,
-                lr=ap.lr_consolidacao, lr_min=ap.lr_consolidacao / 10,
-                aquecimento=min(20, passos // 10), log=log)
+        Metade dos lotes é texto novo; a outra metade revisa o que ela já sabia
+        (conversas, leitura de memória e textos antigos), para não esquecer como conversar.
+        Se aceita, os textos novos passam a fazer parte do corpus de revisão.
+        """
+        ctx, dev = self.cfg.modelo.contexto, self.dispositivo
+        lote = self.cfg.treino.lote
+        temporario = self.pasta / "leitura_nova.bin"
+        n = tokenizar_corpus(self.tok, textos, temporario)
+        try:
+            if n < 4 * (ctx + 2):
+                raise ValueError(f"Texto curto demais para ler ({n} tokens). Junte mais material: "
+                                 f"pelo menos {4 * (ctx + 2)} tokens.")
+            novo = CorpusTokens(temporario, ctx, fracao_validacao=0.1)
+            log(f"Lendo {n:,} tokens novos".replace(",", "."))
+            lote_replay, medir_antigo, tem_replay = self._replay(ctx, lote)
 
-        antigo_depois, novo_depois = medir(candidato)
-        log(f"Depois → conhecimento antigo: {antigo_depois:.4f} | novo: {novo_depois:.4f}")
+            def lote_misto():
+                if tem_replay and random.random() < 0.5:
+                    return lote_replay()
+                return novo.lote(lote, "treino", dev)
 
-        aceita = (antigo_depois <= antigo_antes * (1 + ap.tolerancia_piora)
-                  and novo_depois < novo_antes)
-        arquivo = ""
-        if aceita:
-            self.versao += 1
-            self.modelo = candidato
-            pasta_v = self.pasta / "versoes"
-            pasta_v.mkdir(exist_ok=True)
-            arquivo = str(pasta_v / f"v{self.versao:04d}.pt")
-            salvar_checkpoint(self.modelo, self.cfg, Path(arquivo), extra={"versao": self.versao})
-            shutil.copy(arquivo, self.pasta / self.ARQ_MODELO)
-            self.memoria.marcar_consolidadas(ids_inter, ids_mem)
-            self._podar_versoes()
-            log(f"✅ Regeneração aceita: versão {self.versao}")
-        else:
-            log("↩️  Regeneração rejeitada: a versão atual foi mantida.")
-        self.memoria.registrar_versao(arquivo, antigo_antes, antigo_depois, len(novos), aceita,
-                                      f"novo {novo_antes:.4f}→{novo_depois:.4f}")
-        return {
-            "status": "aceita" if aceita else "rejeitada",
-            "versao": self.versao,
-            "exemplos": len(novos),
-            "antigo": [antigo_antes, antigo_depois],
-            "novo": [novo_antes, novo_depois],
-        }
+            if passos is None:  # ~3 passadas pelo texto novo (metade dos lotes é dele)
+                passos = int(min(5000, max(100, 3 * 2 * n / (lote * ctx))))
+
+            def anexar_ao_corpus():
+                # mesmo tokenizador → mesmo tipo de número: basta emendar os bytes
+                with open(temporario, "rb") as origem, open(self.pasta / self.ARQ_CORPUS, "ab") as destino:
+                    shutil.copyfileobj(origem, destino)
+
+            return self._regenerar(
+                base=self.modelo, cfg=self.cfg, lote_treino=lote_misto, medir_antigo=medir_antigo,
+                medir_novo=lambda m: avaliar(m, lambda: novo.lote(lote, "validacao", dev), 10, dev),
+                passos=passos, lr=self.cfg.treino.lr / 2,
+                tolerancia=self.cfg.aprendizado.tolerancia_piora * 2 if tolerancia is None else tolerancia,
+                motivo="ler", exemplos=n, ao_aceitar=anexar_ao_corpus, log=log,
+            )
+        finally:
+            for arq in (temporario, Path(str(temporario) + ".dtype")):
+                arq.unlink(missing_ok=True)
+
+    def ampliar_contexto(self, novo: int, passos: int | None = None, log=print) -> dict:
+        """Aumenta a memória de curto prazo de um cérebro já treinado.
+
+        O RoPE permite ler janelas maiores, mas o modelo precisa praticar: treinamos em
+        janelas longas de texto e em conversas longas (várias conversas emendadas).
+        """
+        atual = self.cfg.modelo.contexto
+        if novo <= atual:
+            raise ValueError(f"O contexto atual já é {atual}. Escolha um valor maior.")
+        cfg = copy.deepcopy(self.cfg)
+        cfg.modelo.contexto = novo
+        base = CharlolesGPT(cfg.modelo).to(self.dispositivo)
+        base.load_state_dict(self.modelo.state_dict())  # RoPE é recalculado para o novo tamanho
+        dev = self.dispositivo
+        lote = max(1, self.cfg.treino.lote * atual // novo)  # mesma memória por lote
+        corpus = CorpusTokens(self.pasta / self.ARQ_CORPUS, novo)
+        if len(corpus.dados) < 100 * novo:
+            n = f"{len(corpus.dados):,}".replace(",", ".")
+            log(f"Aviso: o corpus tem só {n} tokens; para praticar janelas de {novo} tokens "
+                f"o ideal é ter pelo menos {100 * novo:,} (use o comando ler).".replace(",", "."))
+        if passos is None:
+            # ~2 passadas pelo corpus: mais que isso, com pouco texto, ela decora em vez de aprender
+            passos = int(min(1000, max(50, 2 * len(corpus.dados) / (lote * novo))))
+            log(f"Praticando {passos} passos com janelas de {novo} tokens")
+
+        conversas = ler_conversas(self.pasta / self.ARQ_CONVERSAS) + self.memoria.exemplos_antigos()
+        rng = random.Random(0)
+        longas = [sum(rng.sample(conversas, min(len(conversas), rng.randint(3, 8))), [])
+                  for _ in range(200)] if conversas else []
+        conj = ConjuntoConversas(self.tok, conversas + longas + exemplos_com_memoria(300), novo)
+
+        def lote_misto():
+            return corpus.lote(lote, "treino", dev) if random.random() < 0.5 else conj.lote(lote, dev)
+
+        return self._regenerar(
+            base=base, cfg=cfg, lote_treino=lote_misto,
+            medir_antigo=lambda m: avaliar(m, lambda: conj.lote(lote, dev), 5, dev),
+            medir_novo=lambda m: avaliar(m, lambda: corpus.lote(lote, "validacao", dev), 5, dev),
+            passos=passos, lr=self.cfg.treino.lr / 3,
+            tolerancia=self.cfg.aprendizado.tolerancia_piora, motivo=f"contexto {atual}→{novo}",
+            exemplos=0, log=log,
+        )
 
     def _podar_versoes(self) -> None:
         versoes = sorted((self.pasta / "versoes").glob("v*.pt"))
@@ -391,6 +541,7 @@ class Charloles:
             "dispositivo": self.dispositivo,
             "contexto": self.cfg.modelo.contexto,
             "vocabulario": self.tok.tamanho,
+            "biblioteca": self.biblioteca.estatisticas(),
             "versoes": self.listar_versoes(),
             "atualizado": time.ctime((self.pasta / self.ARQ_MODELO).stat().st_mtime),
             **self.memoria.estatisticas(),

@@ -17,12 +17,23 @@ PROMPT_SISTEMA = (
 
 
 # --------------------------------------------------------------------- leitura
-def ler_textos(pasta: str | Path) -> list[str]:
-    """Lê todos os .txt e .md de uma pasta (recursivo)."""
+def ler_textos(caminho: str | Path, log=None) -> list[str]:
+    """Lê .txt, .md, .pdf e .docx de um arquivo ou de uma pasta (recursivo)."""
+    from .biblioteca import FORMATOS, extrair_texto
+
+    caminho = Path(caminho)
+    arquivos = [caminho] if caminho.is_file() else sorted(caminho.rglob("*"))
     textos = []
-    for p in sorted(Path(pasta).rglob("*")):
-        if p.suffix.lower() in {".txt", ".md"} and p.is_file():
-            textos.append(p.read_text(encoding="utf-8", errors="ignore"))
+    for p in arquivos:
+        if p.is_file() and p.suffix.lower() in FORMATOS:
+            texto = extrair_texto(p)
+            if texto.strip():
+                textos.append(texto)
+                if log:
+                    n = f"{len(texto.split()):,}".replace(",", ".")
+                    log(f"  {p.name}: {n} palavras")
+            elif log:
+                log(f"  {p.name}: sem texto (PDF escaneado? precisa de OCR)")
     return textos
 
 
