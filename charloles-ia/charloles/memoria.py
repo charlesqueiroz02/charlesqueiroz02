@@ -5,6 +5,9 @@
 - interacoes: cada pergunta/resposta, com avaliação e correção do usuário. É a matéria-
   -prima do aprendizado *profundo* (consolidação nos pesos durante o "sono").
 - versoes: histórico das regenerações do cérebro.
+
+Aprovação: fatos e correções vindos de usuários comuns ficam "pendentes" até o
+administrador aprovar. Só o que foi aprovado é usado nas respostas e vai para os pesos.
 """
 from __future__ import annotations
 
@@ -49,17 +52,29 @@ class Memoria:
                 perda_depois REAL, exemplos INTEGER, aceita INTEGER, nota TEXT);
             """
         )
+        # migração de bancos antigos (antes da aprovação e do apagamento por pessoa)
+        self._coluna("memorias", "status", "TEXT DEFAULT 'aprovada'")
+        self._coluna("memorias", "sessao", "TEXT")
+        self._coluna("interacoes", "revisao", "TEXT")
+        self.db.execute("UPDATE interacoes SET revisao = 'aprovada' WHERE revisao IS NULL "
+                        "AND (avaliacao > 0 OR correcao IS NOT NULL)")
         self.db.commit()
         self._indice: tuple | None = None
 
+    def _coluna(self, tabela: str, coluna: str, tipo: str) -> None:
+        existentes = {r[1] for r in self.db.execute(f"PRAGMA table_info({tabela})")}
+        if coluna not in existentes:
+            self.db.execute(f"ALTER TABLE {tabela} ADD COLUMN {coluna} {tipo}")
+
     # --------------------------------------------------------------- memórias
-    def lembrar(self, texto: str, fonte: str = "ensinado") -> int | None:
+    def lembrar(self, texto: str, fonte: str = "ensinado", sessao: str | None = None,
+                aprovada: bool = True) -> int | None:
         texto = texto.strip()
         if not texto:
             return None
         cur = self.db.execute(
-            "INSERT OR IGNORE INTO memorias (texto, fonte, criado) VALUES (?, ?, ?)",
-            (texto, fonte, time.time()),
+            "INSERT OR IGNORE INTO memorias (texto, fonte, criado, status, sessao) VALUES (?, ?, ?, ?, ?)",
+            (texto, fonte, time.time(), "aprovada" if aprovada else "pendente", sessao),
         )
         self.db.commit()
         self._indice = None
@@ -72,12 +87,12 @@ class Memoria:
 
     def listar_memorias(self, limite: int = 100) -> list[dict]:
         rows = self.db.execute(
-            "SELECT * FROM memorias ORDER BY id DESC LIMIT ?", (limite,)
+            "SELECT * FROM memorias WHERE status = 'aprovada' ORDER BY id DESC LIMIT ?", (limite,)
         ).fetchall()
         return [dict(r) for r in rows]
 
     def _montar_indice(self):
-        rows = self.db.execute("SELECT id, texto FROM memorias").fetchall()
+        rows = self.db.execute("SELECT id, texto FROM memorias WHERE status = 'aprovada'").fetchall()
         docs = [(r["id"], r["texto"], Counter(normalizar(r["texto"]))) for r in rows]
         df: Counter = Counter()
         for _, _, tf in docs:
@@ -122,10 +137,12 @@ class Memoria:
         self.db.commit()
         return cur.lastrowid
 
-    def avaliar(self, id_interacao: int, nota: int, correcao: str | None = None) -> bool:
+    def avaliar(self, id_interacao: int, nota: int, correcao: str | None = None,
+                aprovada: bool = True) -> bool:
         cur = self.db.execute(
-            "UPDATE interacoes SET avaliacao = ?, correcao = COALESCE(?, correcao) WHERE id = ?",
-            (max(-1, min(1, nota)), correcao, id_interacao),
+            "UPDATE interacoes SET avaliacao = ?, correcao = COALESCE(?, correcao), revisao = ? "
+            "WHERE id = ? AND revisao IS NOT 'rejeitada'",
+            (max(-1, min(1, nota)), correcao, "aprovada" if aprovada else "pendente", id_interacao),
         )
         self.db.commit()
         return cur.rowcount > 0
@@ -134,7 +151,8 @@ class Memoria:
         """Conversas aprovadas/corrigidas e fatos ensinados ainda não consolidados."""
         conversas, ids_inter, ids_mem = [], [], []
         for r in self.db.execute(
-            "SELECT * FROM interacoes WHERE consolidada = 0 AND (avaliacao > 0 OR correcao IS NOT NULL)"
+            "SELECT * FROM interacoes WHERE consolidada = 0 AND revisao = 'aprovada' "
+            "AND (avaliacao > 0 OR correcao IS NOT NULL)"
         ):
             resposta = r["correcao"] or r["resposta"]
             conversas.append([
@@ -142,7 +160,7 @@ class Memoria:
                 {"papel": "charloles", "texto": resposta},
             ])
             ids_inter.append(r["id"])
-        for r in self.db.execute("SELECT * FROM memorias WHERE consolidada = 0"):
+        for r in self.db.execute("SELECT * FROM memorias WHERE consolidada = 0 AND status = 'aprovada'"):
             fato = r["texto"]
             # vários jeitos de perguntar o mesmo fato: o conhecimento fica nos pesos,
             # não preso a uma única frase
@@ -172,6 +190,63 @@ class Memoria:
         self.db.executemany("UPDATE memorias SET consolidada = 1 WHERE id = ?", [(i,) for i in ids_mem])
         self.db.commit()
 
+    # ------------------------------------------------------- fila de aprovação
+    def fila(self) -> list[dict]:
+        """O que usuários comuns ensinaram/corrigiram e espera o administrador."""
+        itens = [
+            {"tipo": "fato", "id": r["id"], "texto": r["texto"], "sessao": r["sessao"], "criado": r["criado"]}
+            for r in self.db.execute("SELECT * FROM memorias WHERE status = 'pendente' ORDER BY id")
+        ]
+        for r in self.db.execute(
+            "SELECT * FROM interacoes WHERE revisao = 'pendente' AND (avaliacao > 0 OR correcao IS NOT NULL) "
+            "ORDER BY id"
+        ):
+            itens.append({
+                "tipo": "correcao" if r["correcao"] else "aprovacao", "id": r["id"],
+                "pergunta": r["pergunta"], "texto": r["correcao"] or r["resposta"],
+                "sessao": r["sessao"], "criado": r["criado"],
+            })
+        return itens
+
+    def revisar(self, tipo: str, id_: int, aprovar: bool) -> bool:
+        if tipo == "fato":
+            if aprovar:
+                cur = self.db.execute(
+                    "UPDATE memorias SET status = 'aprovada' WHERE id = ? AND status = 'pendente'", (id_,))
+            else:
+                cur = self.db.execute("DELETE FROM memorias WHERE id = ? AND status = 'pendente'", (id_,))
+            self._indice = None
+        else:
+            cur = self.db.execute(
+                "UPDATE interacoes SET revisao = ? WHERE id = ? AND revisao = 'pendente'",
+                ("aprovada" if aprovar else "rejeitada", id_),
+            )
+        self.db.commit()
+        return cur.rowcount > 0
+
+    # ------------------------------------------------------------ LGPD
+    def dados_da_sessao(self, sessao: str) -> dict:
+        """Tudo que está guardado de uma pessoa (direito de acesso)."""
+        conversas = [dict(r) for r in self.db.execute(
+            "SELECT id, pergunta, resposta, avaliacao, correcao, criado, consolidada "
+            "FROM interacoes WHERE sessao = ? ORDER BY id", (sessao,))]
+        fatos = [dict(r) for r in self.db.execute(
+            "SELECT id, texto, status, criado, consolidada FROM memorias WHERE sessao = ? ORDER BY id",
+            (sessao,))]
+        return {"sessao": sessao, "conversas": conversas, "fatos_ensinados": fatos}
+
+    def apagar_sessao(self, sessao: str) -> dict:
+        """Apaga conversas e fatos de uma pessoa (direito de eliminação)."""
+        ja_nos_pesos = self.db.execute(
+            "SELECT (SELECT COUNT(*) FROM interacoes WHERE sessao = ? AND consolidada = 1)"
+            " + (SELECT COUNT(*) FROM memorias WHERE sessao = ? AND consolidada = 1)",
+            (sessao, sessao)).fetchone()[0]
+        conversas = self.db.execute("DELETE FROM interacoes WHERE sessao = ?", (sessao,)).rowcount
+        fatos = self.db.execute("DELETE FROM memorias WHERE sessao = ?", (sessao,)).rowcount
+        self.db.commit()
+        self._indice = None
+        return {"conversas_apagadas": conversas, "fatos_apagados": fatos, "ja_nos_pesos": ja_nos_pesos}
+
     # ----------------------------------------------------------------- versões
     def registrar_versao(self, arquivo, antes, depois, exemplos, aceita, nota="") -> None:
         self.db.execute(
@@ -184,14 +259,18 @@ class Memoria:
     def estatisticas(self) -> dict:
         q = lambda sql: self.db.execute(sql).fetchone()[0]  # noqa: E731
         return {
-            "memorias": q("SELECT COUNT(*) FROM memorias"),
+            "memorias": q("SELECT COUNT(*) FROM memorias WHERE status = 'aprovada'"),
             "interacoes": q("SELECT COUNT(*) FROM interacoes"),
             "aprovadas": q("SELECT COUNT(*) FROM interacoes WHERE avaliacao > 0"),
             "reprovadas": q("SELECT COUNT(*) FROM interacoes WHERE avaliacao < 0"),
             "corrigidas": q("SELECT COUNT(*) FROM interacoes WHERE correcao IS NOT NULL"),
             "pendentes_consolidar": q(
-                "SELECT COUNT(*) FROM interacoes WHERE consolidada = 0 AND (avaliacao > 0 OR correcao IS NOT NULL)"
-            ) + q("SELECT COUNT(*) FROM memorias WHERE consolidada = 0"),
+                "SELECT COUNT(*) FROM interacoes WHERE consolidada = 0 AND revisao = 'aprovada' "
+                "AND (avaliacao > 0 OR correcao IS NOT NULL)"
+            ) + q("SELECT COUNT(*) FROM memorias WHERE consolidada = 0 AND status = 'aprovada'"),
+            "aguardando_aprovacao": q("SELECT COUNT(*) FROM memorias WHERE status = 'pendente'") + q(
+                "SELECT COUNT(*) FROM interacoes WHERE revisao = 'pendente' "
+                "AND (avaliacao > 0 OR correcao IS NOT NULL)"),
             "regeneracoes_aceitas": q("SELECT COUNT(*) FROM versoes WHERE aceita = 1"),
             "regeneracoes_rejeitadas": q("SELECT COUNT(*) FROM versoes WHERE aceita = 0"),
         }

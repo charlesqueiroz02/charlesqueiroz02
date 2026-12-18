@@ -7,7 +7,9 @@
   python cli.py dormir
   python cli.py estado
   python cli.py reverter  v0002
-  python cli.py servir    [--porta 8000]
+  python cli.py servir    [--porta 8000] [--celular]
+  python cli.py fila | aprovar fato 3 | rejeitar correcao 7
+  python cli.py exportar-dados <sessao> | apagar-dados <sessao>
 """
 from __future__ import annotations
 
@@ -83,7 +85,42 @@ def cmd_ensinar(a):
     from charloles import Charloles
 
     ia = Charloles(a.cerebro)
-    print("guardado" if ia.ensinar(a.fato) else "já sabia disso")
+    try:
+        print("guardado" if ia.ensinar(a.fato) else "já sabia disso")
+    except ValueError as e:
+        sys.exit(str(e))
+
+
+def cmd_fila(a):
+    from charloles import Charloles
+
+    itens = Charloles(a.cerebro).fila()
+    if not itens:
+        print("Nada aguardando aprovação.")
+    for i in itens:
+        extra = f"  (pergunta: {i['pergunta']})" if i.get("pergunta") else ""
+        print(f"[{i['tipo']} {i['id']}] {i['texto']}{extra}")
+    if itens:
+        print("\nAprovar: python cli.py aprovar <tipo> <id>   Rejeitar: python cli.py rejeitar <tipo> <id>")
+
+
+def cmd_revisar(a):
+    from charloles import Charloles
+
+    ok = Charloles(a.cerebro).revisar(a.tipo, a.id, a.aprovar)
+    print(("aprovado" if a.aprovar else "rejeitado") if ok else "item não está na fila")
+
+
+def cmd_exportar_dados(a):
+    from charloles import Charloles
+
+    print(json.dumps(Charloles(a.cerebro).exportar_dados(a.sessao), ensure_ascii=False, indent=2))
+
+
+def cmd_apagar_dados(a):
+    from charloles import Charloles
+
+    print(json.dumps(Charloles(a.cerebro).apagar_dados(a.sessao), ensure_ascii=False, indent=2))
 
 
 def cmd_dormir(a):
@@ -130,16 +167,24 @@ def cmd_servir(a):
 
     host = "0.0.0.0" if a.celular else a.host
     app = criar_app(a.cerebro)
+    chave = os.environ.get("CHARLOLES_CHAVE")
+    chave_admin = os.environ.get("CHARLOLES_CHAVE_ADMIN")
     if a.celular:
-        chave = os.environ.get("CHARLOLES_CHAVE")
-        endereco = f"http://{ip_local()}:{a.porta}"
-        print("\n" + "=" * 60)
+        endereco = f"http://{ip_local()}:{a.porta}/"
+        print("\n" + "=" * 64)
         print("  No celular (mesmo Wi-Fi), abra:")
-        print(f"  {endereco}/" + (f"?chave={chave}" if chave else ""))
-        if not chave:
-            print("\n  Atenção: sem chave, qualquer pessoa no seu Wi-Fi pode usar.")
-            print("  Defina CHARLOLES_CHAVE antes de ligar (veja o README).")
-        print("=" * 60 + "\n")
+        if chave_admin:
+            print(f"  Administrador: {endereco}?chave={chave_admin}")
+        if chave:
+            print(f"  Usuários:      {endereco}?chave={chave}")
+        if not chave and not chave_admin:
+            print(f"  {endereco}")
+            print("\n  Atenção: sem chave, qualquer pessoa no seu Wi-Fi tem acesso total.")
+            print("  Defina CHARLOLES_CHAVE_ADMIN e CHARLOLES_CHAVE (veja o README).")
+        elif chave and not chave_admin:
+            print("\n  Só CHARLOLES_CHAVE definida: quem tem essa chave é administrador.")
+            print("  Para separar, defina também CHARLOLES_CHAVE_ADMIN.")
+        print("=" * 64 + "\n")
     uvicorn.run(app, host=host, port=a.porta)
 
 
@@ -169,6 +214,20 @@ def main():
     d.set_defaults(f=cmd_dormir)
 
     sub.add_parser("estado", help="mostra o estado do cérebro").set_defaults(f=cmd_estado)
+
+    sub.add_parser("fila", help="mostra o que espera aprovação").set_defaults(f=cmd_fila)
+    for nome, aprovar in (("aprovar", True), ("rejeitar", False)):
+        r = sub.add_parser(nome, help=f"{nome} um item da fila")
+        r.add_argument("tipo", choices=["fato", "correcao", "aprovacao"])
+        r.add_argument("id", type=int)
+        r.set_defaults(f=cmd_revisar, aprovar=aprovar)
+
+    x = sub.add_parser("exportar-dados", help="mostra tudo guardado de uma sessão (LGPD)")
+    x.add_argument("sessao")
+    x.set_defaults(f=cmd_exportar_dados)
+    x = sub.add_parser("apagar-dados", help="apaga tudo de uma sessão (LGPD)")
+    x.add_argument("sessao")
+    x.set_defaults(f=cmd_apagar_dados)
 
     r = sub.add_parser("reverter", help="restaura uma versão anterior")
     r.add_argument("versao")

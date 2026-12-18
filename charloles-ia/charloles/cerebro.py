@@ -15,6 +15,7 @@ Ciclo regenerativo
 from __future__ import annotations
 
 import copy
+import dataclasses
 import json
 import random
 import shutil
@@ -31,6 +32,7 @@ from .dados import (
     ler_conversas, tokenizar_corpus,
 )
 from .ferramentas import extrair_ensino, usar_ferramentas
+from .filtro import RESPOSTA_PADRAO, Filtro
 from .memoria import Memoria, normalizar
 from .modelo import CharlolesGPT
 from .tokenizador import Tokenizador
@@ -43,6 +45,7 @@ class Charloles:
     ARQ_CORPUS = "corpus.bin"
     ARQ_CONVERSAS = "conversas_base.jsonl"
     ARQ_MEMORIA = "memoria.db"
+    ARQ_FILTRO = "filtro.txt"
 
     def __init__(self, pasta: str | Path = "cerebro", dispositivo: str | None = None) -> None:
         self.pasta = Path(pasta)
@@ -55,6 +58,7 @@ class Charloles:
         self.modelo, self.cfg, extra = carregar_checkpoint(self.pasta / self.ARQ_MODELO, self.dispositivo)
         self.versao = extra.get("versao", 0)
         self.memoria = Memoria(self.pasta / self.ARQ_MEMORIA)
+        self.filtro = Filtro(self.pasta / self.ARQ_FILTRO)
         self.sessoes: dict[str, list[dict]] = {}
         self._parar = {self.tok.id("<|fim_turno|>"), self.tok.id("<|fim|>"),
                        self.tok.id("<|usuario|>"), self.tok.id("<|inicio|>")}
@@ -132,51 +136,86 @@ class Charloles:
         return cls(pasta, dispositivo)
 
     # ================================================================ conversa
-    def _preparar(self, mensagem: str, sessao: str) -> tuple[list[int], list[str]]:
-        historico = self.sessoes.setdefault(sessao, [])
+    def _preparar(self, mensagem: str, sessao: str) -> tuple[list[int], list[str], int]:
+        """Monta o prompt sem nunca cortar as instruções do sistema.
+
+        A resposta tem um espaço mínimo garantido (1/3 do contexto). O resto é do
+        prompt: se não couber, saem primeiro os turnos antigos, depois as memórias
+        menos relevantes e, por último, o começo de uma mensagem muito longa.
+        Devolve (ids, memórias usadas, máximo de tokens para a resposta).
+        """
+        ctx = self.cfg.modelo.contexto
+        limite = ctx - min(self.cfg.geracao.max_tokens, ctx // 3)
         memorias = self.memoria.buscar(mensagem, k=self.cfg.aprendizado.memorias_no_contexto)
+        historico = self.sessoes.get(sessao, [])
         msgs = historico + [{"papel": "usuario", "texto": mensagem}]
-        limite = self.cfg.modelo.contexto - self.cfg.geracao.max_tokens
-        # descarta turnos antigos até caber no contexto
         while True:
             ids, _ = formatar_conversa(self.tok, msgs, memorias=memorias, para_gerar=True)
-            if len(ids) <= limite or len(msgs) <= 1:
+            if len(ids) <= limite:
                 break
-            msgs = msgs[2:] if len(msgs) > 2 else msgs[1:]
-        return ids[-limite:], memorias
+            if len(msgs) > 1:
+                msgs = msgs[2:] if len(msgs) > 2 else msgs[-1:]
+            elif memorias:
+                memorias = memorias[:-1]
+            else:
+                texto = msgs[0]["texto"]
+                corte = max(1, len(texto) * 4 // 5)
+                msgs = [{"papel": "usuario", "texto": texto[-corte:]}]
+                if corte == 1:
+                    break
+        return ids, memorias, max(1, ctx - len(ids))
 
-    def responder_stream(self, mensagem: str, sessao: str = "padrao") -> Iterator[dict]:
-        """Gera a resposta em pedaços. O último evento traz {'fim': True, 'id': ...}."""
+    def responder_stream(self, mensagem: str, sessao: str = "padrao", admin: bool = True) -> Iterator[dict]:
+        """Gera a resposta em pedaços. O último evento traz {'fim': True, 'id': ...}.
+
+        `admin=False` (usuário comum): fatos ensinados ficam aguardando aprovação.
+        """
         mensagem = mensagem.strip()
         fonte = "modelo"
         memorias: list[str] = []
 
-        fato = extrair_ensino(mensagem)
-        ferramenta = usar_ferramentas(mensagem) if not fato else None
-        if fato:
-            self.memoria.lembrar(fato, fonte="conversa")
-            resposta, fonte = f"Entendido! Vou lembrar disso: {fato}", "memoria"
+        bloqueio = self.filtro.verificar(mensagem)
+        fato = extrair_ensino(mensagem) if not bloqueio else None
+        ferramenta = usar_ferramentas(mensagem) if not (fato or bloqueio) else None
+        if bloqueio:
+            resposta, fonte = bloqueio, "filtro"
+            yield {"texto": resposta}
+        elif fato:
+            self.memoria.lembrar(fato, fonte="conversa", sessao=sessao, aprovada=admin)
+            resposta = (f"Entendido! Vou lembrar disso: {fato}" if admin else
+                        f"Anotei: {fato}. Vou passar a usar depois que o administrador aprovar.")
+            fonte = "memoria"
             yield {"texto": resposta}
         elif ferramenta:
             fonte, resposta = ferramenta
             yield {"texto": resposta}
         else:
-            ids, memorias = self._preparar(mensagem, sessao)
+            ids, memorias, max_novos = self._preparar(mensagem, sessao)
+            geracao = dataclasses.replace(self.cfg.geracao,
+                                          max_tokens=min(self.cfg.geracao.max_tokens, max_novos))
             gerados: list[int] = []
             ja_enviado = ""
-            for tid in self.modelo.gerar(ids, self.cfg.geracao, parar_em=self._parar):
+            for tid in self.modelo.gerar(ids, geracao, parar_em=self._parar):
                 gerados.append(tid)
                 texto = self.tok.decodificar(gerados)
-                if "�" not in texto[len(ja_enviado):]:  # espera fechar caracteres UTF-8
-                    yield {"texto": texto[len(ja_enviado):]}
-                    ja_enviado = texto
+                if "\ufffd" in texto[len(ja_enviado):]:  # espera fechar caracteres UTF-8
+                    continue
+                if self.filtro.verificar(texto):  # para assim que a saída bater no filtro
+                    break
+                yield {"texto": texto[len(ja_enviado):]}
+                ja_enviado = texto
             resposta = self.tok.decodificar(gerados).strip()
-            if resposta[len(ja_enviado):]:
-                yield {"texto": resposta[len(ja_enviado):]}
-            ancorada = self._verificar_fidelidade(mensagem, resposta, memorias)
-            if ancorada:
-                resposta, fonte = ancorada, "memoria"
+            bloqueio = self.filtro.verificar(resposta)
+            if bloqueio:
+                resposta, fonte = RESPOSTA_PADRAO, "filtro"
                 yield {"substituir": resposta}
+            else:
+                if resposta[len(ja_enviado):]:
+                    yield {"texto": resposta[len(ja_enviado):]}
+                ancorada = self._verificar_fidelidade(mensagem, resposta, memorias)
+                if ancorada:
+                    resposta, fonte = ancorada, "memoria"
+                    yield {"substituir": resposta}
 
         historico = self.sessoes.setdefault(sessao, [])
         historico += [{"papel": "usuario", "texto": mensagem}, {"papel": "charloles", "texto": resposta}]
@@ -207,9 +246,9 @@ class Charloles:
         texto = memorias[0].rstrip(".")
         return f"Pelo que aprendi: {texto}."
 
-    def responder(self, mensagem: str, sessao: str = "padrao") -> dict:
+    def responder(self, mensagem: str, sessao: str = "padrao", admin: bool = True) -> dict:
         final = {}
-        for ev in self.responder_stream(mensagem, sessao):
+        for ev in self.responder_stream(mensagem, sessao, admin):
             final = ev
         return final
 
@@ -217,11 +256,38 @@ class Charloles:
         self.sessoes.pop(sessao, None)
 
     # ============================================================ aprendizado
-    def ensinar(self, fato: str) -> int | None:
-        return self.memoria.lembrar(fato, fonte="ensinado")
+    def ensinar(self, fato: str, admin: bool = True, sessao: str | None = None) -> int | None:
+        """Guarda um fato. De usuário comum, fica aguardando aprovação."""
+        if self.filtro.verificar(fato):
+            raise ValueError("Esse conteúdo foi bloqueado pelo filtro.")
+        return self.memoria.lembrar(fato, fonte="ensinado", sessao=sessao, aprovada=admin)
 
-    def avaliar(self, id_interacao: int, nota: int, correcao: str | None = None) -> bool:
-        return self.memoria.avaliar(id_interacao, nota, correcao)
+    def avaliar(self, id_interacao: int, nota: int, correcao: str | None = None,
+                admin: bool = True) -> bool:
+        if correcao and self.filtro.verificar(correcao):
+            raise ValueError("Essa correção foi bloqueada pelo filtro.")
+        return self.memoria.avaliar(id_interacao, nota, correcao, aprovada=admin)
+
+    # ===================================================== aprovação e LGPD
+    def fila(self) -> list[dict]:
+        return self.memoria.fila()
+
+    def revisar(self, tipo: str, id_: int, aprovar: bool) -> bool:
+        return self.memoria.revisar(tipo, id_, aprovar)
+
+    def exportar_dados(self, sessao: str) -> dict:
+        return self.memoria.dados_da_sessao(sessao)
+
+    def apagar_dados(self, sessao: str) -> dict:
+        """Apaga tudo de uma pessoa. O que já foi para os pesos só sai revertendo a versão."""
+        self.sessoes.pop(sessao, None)
+        resultado = self.memoria.apagar_sessao(sessao)
+        if resultado["ja_nos_pesos"]:
+            resultado["aviso"] = (
+                f"{resultado['ja_nos_pesos']} item(ns) já tinham sido consolidados nos pesos. "
+                "Para removê-los também do modelo, reverta para uma versão anterior a eles."
+            )
+        return resultado
 
     def dormir(self, passos: int | None = None, log=print) -> dict:
         """Consolida o que foi aprendido nos pesos, com replay e validação."""

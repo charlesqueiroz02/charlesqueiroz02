@@ -1,21 +1,34 @@
 """API HTTP + interface web da Charloles (FastAPI).
 
-Rotas:
-  GET  /                 interface de chat
-  POST /api/conversar    {"mensagem", "sessao"} → resposta completa
-  POST /api/conversar/stream  idem, em Server-Sent Events (texto chegando aos poucos)
-  POST /api/avaliar      {"id", "nota": 1|-1, "correcao"?}
-  POST /api/ensinar      {"fato"}
-  GET  /api/memorias     lista o que ela lembra
-  DELETE /api/memorias/{id}
-  POST /api/dormir       consolida o aprendizado nos pesos (regeneração)
-  POST /api/reverter     {"versao": "v0003"}
+Papéis
+------
+- CHARLOLES_CHAVE_ADMIN: chave do administrador (pode tudo).
+- CHARLOLES_CHAVE: chave dos usuários (conversar, avaliar, sugerir fatos, ver/apagar
+  os próprios dados). Fatos e correções de usuários esperam aprovação do administrador.
+- Só CHARLOLES_CHAVE definida (sem a de admin): quem tem a chave é administrador
+  (comportamento antigo).
+- Nenhuma chave: acesso livre como administrador (uso no próprio computador).
+O app envia o cabeçalho `Authorization: Bearer <chave>`.
+
+Rotas de todos
+  GET  /api/papel                      {"papel": "admin" | "usuario"}
+  POST /api/conversar                  {"mensagem", "sessao"} → resposta completa
+  POST /api/conversar/stream           idem, em Server-Sent Events
+  POST /api/limpar                     {"sessao"} reinicia a conversa
+  POST /api/avaliar                    {"id", "nota": 1|-1, "correcao"?, "sessao"}
+  POST /api/ensinar                    {"fato", "sessao"?}
   GET  /api/estado
-Se a variável CHARLOLES_CHAVE existir, todas as rotas /api exigem o cabeçalho
-`Authorization: Bearer <chave>`.
+  GET  /api/meus-dados?sessao=…        exporta tudo que está guardado da sessão (LGPD)
+  POST /api/meus-dados/apagar          {"sessao"} apaga tudo da sessão (LGPD)
+Rotas do administrador
+  GET  /api/memorias · DELETE /api/memorias/{id}
+  GET  /api/fila · POST /api/fila/revisar {"tipo", "id", "aprovar"}
+  GET  /api/filtro · PUT /api/filtro {"regras"}
+  POST /api/dormir · POST /api/reverter {"versao"} · GET /api/versoes
 """
 from __future__ import annotations
 
+import hmac
 import json
 import os
 import threading
@@ -32,17 +45,33 @@ WEB = Path(__file__).parent / "web" / "index.html"
 
 class Pergunta(BaseModel):
     mensagem: str = Field(min_length=1, max_length=4000)
-    sessao: str = "padrao"
+    sessao: str = Field(default="padrao", max_length=200)
+
+
+class Sessao(BaseModel):
+    sessao: str = Field(min_length=1, max_length=200)
 
 
 class Avaliacao(BaseModel):
     id: int
     nota: int = Field(ge=-1, le=1)
-    correcao: str | None = None
+    correcao: str | None = Field(default=None, max_length=4000)
+    sessao: str | None = None
 
 
 class Fato(BaseModel):
     fato: str = Field(min_length=1, max_length=2000)
+    sessao: str | None = Field(default=None, max_length=200)
+
+
+class Revisao(BaseModel):
+    tipo: str = Field(pattern="^(fato|correcao|aprovacao)$")
+    id: int
+    aprovar: bool
+
+
+class Regras(BaseModel):
+    regras: str = Field(max_length=200_000)
 
 
 class Versao(BaseModel):
@@ -53,23 +82,39 @@ class Sono(BaseModel):
     passos: int | None = Field(default=None, ge=1, le=100_000)
 
 
+def _igual(a: str | None, b: str | None) -> bool:
+    return bool(a and b) and hmac.compare_digest(a.encode(), b.encode())
+
+
 def criar_app(pasta: str = "cerebro") -> FastAPI:
-    app = FastAPI(title="Charloles IA", version="1.0.0")
+    app = FastAPI(title="Charloles IA", version="1.1.0")
     ia = Charloles(pasta)
     trava = threading.Lock()  # um pensamento por vez: o modelo não é thread-safe
-    chave = os.environ.get("CHARLOLES_CHAVE")
+    chave_admin = os.environ.get("CHARLOLES_CHAVE_ADMIN")
+    chave_usuario = os.environ.get("CHARLOLES_CHAVE")
 
-    def autenticar(authorization: str | None = Header(default=None)):
-        if chave and authorization != f"Bearer {chave}":
-            raise HTTPException(401, "Chave inválida")
+    def papel(authorization: str | None = Header(default=None)) -> str:
+        token = (authorization or "").removeprefix("Bearer ").strip()
+        if not chave_admin and not chave_usuario:
+            return "admin"
+        if _igual(token, chave_admin):
+            return "admin"
+        if _igual(token, chave_usuario):
+            return "usuario" if chave_admin else "admin"
+        raise HTTPException(401, "Chave inválida")
 
-    api = [Depends(autenticar)]
+    def so_admin(p: str = Depends(papel)) -> str:
+        if p != "admin":
+            raise HTTPException(403, "Só o administrador pode fazer isso")
+        return p
 
+    admin = [Depends(so_admin)]
+
+    # --------------------------------------------------------------- páginas
     @app.get("/", response_class=HTMLResponse)
     def inicio():
         return WEB.read_text(encoding="utf-8")
 
-    # Arquivos para instalar como app na tela inicial do celular (PWA)
     @app.get("/manifest.json")
     def manifesto():
         return JSONResponse({
@@ -89,49 +134,101 @@ def criar_app(pasta: str = "cerebro") -> FastAPI:
     def icone_png():
         return FileResponse(WEB.parent / "icone.png", media_type="image/png")
 
-    @app.post("/api/conversar", dependencies=api)
-    def conversar(p: Pergunta):
-        with trava:
-            return ia.responder(p.mensagem, p.sessao)
+    # ------------------------------------------------------------- de todos
+    @app.get("/api/papel")
+    def meu_papel(p: str = Depends(papel)):
+        return {"papel": p}
 
-    @app.post("/api/conversar/stream", dependencies=api)
-    def conversar_stream(p: Pergunta):
+    @app.post("/api/conversar")
+    def conversar(q: Pergunta, p: str = Depends(papel)):
+        with trava:
+            return ia.responder(q.mensagem, q.sessao, admin=p == "admin")
+
+    @app.post("/api/conversar/stream")
+    def conversar_stream(q: Pergunta, p: str = Depends(papel)):
         def eventos():
             with trava:
-                for ev in ia.responder_stream(p.mensagem, p.sessao):
+                for ev in ia.responder_stream(q.mensagem, q.sessao, admin=p == "admin"):
                     yield f"data: {json.dumps(ev, ensure_ascii=False)}\n\n"
         return StreamingResponse(eventos(), media_type="text/event-stream")
 
-    @app.post("/api/limpar", dependencies=api)
-    def limpar(p: Pergunta):
-        ia.limpar_sessao(p.sessao)
+    @app.post("/api/limpar")
+    def limpar(s: Sessao, p: str = Depends(papel)):
+        ia.limpar_sessao(s.sessao)
         return {"ok": True}
 
-    @app.post("/api/avaliar", dependencies=api)
-    def avaliar(a: Avaliacao):
-        if not ia.avaliar(a.id, a.nota, a.correcao):
+    @app.post("/api/avaliar")
+    def avaliar(a: Avaliacao, p: str = Depends(papel)):
+        if p != "admin":
+            # usuário comum só avalia as respostas da própria conversa
+            dono = ia.memoria.db.execute("SELECT sessao FROM interacoes WHERE id = ?", (a.id,)).fetchone()
+            if not dono or not a.sessao or dono[0] != a.sessao:
+                raise HTTPException(404, "Interação não encontrada")
+        try:
+            ok = ia.avaliar(a.id, a.nota, a.correcao, admin=p == "admin")
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+        if not ok:
             raise HTTPException(404, "Interação não encontrada")
-        return {"ok": True}
+        return {"ok": True, "aguardando_aprovacao": p != "admin" and (a.nota > 0 or bool(a.correcao))}
 
-    @app.post("/api/ensinar", dependencies=api)
-    def ensinar(f: Fato):
-        return {"id": ia.ensinar(f.fato)}
+    @app.post("/api/ensinar")
+    def ensinar(f: Fato, p: str = Depends(papel)):
+        try:
+            id_ = ia.ensinar(f.fato, admin=p == "admin", sessao=f.sessao)
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+        return {"id": id_, "aguardando_aprovacao": p != "admin"}
 
-    @app.get("/api/memorias", dependencies=api)
+    @app.get("/api/estado")
+    def estado(p: str = Depends(papel)):
+        e = ia.estado()
+        if p == "admin":
+            return e
+        return {k: e[k] for k in ("versao", "parametros", "dispositivo")}
+
+    @app.get("/api/meus-dados")
+    def meus_dados(sessao: str, p: str = Depends(papel)):
+        return ia.exportar_dados(sessao)
+
+    @app.post("/api/meus-dados/apagar")
+    def apagar_meus_dados(s: Sessao, p: str = Depends(papel)):
+        return ia.apagar_dados(s.sessao)
+
+    # -------------------------------------------------------- administrador
+    @app.get("/api/memorias", dependencies=admin)
     def memorias(limite: int = 100):
         return ia.memoria.listar_memorias(limite)
 
-    @app.delete("/api/memorias/{id_memoria}", dependencies=api)
+    @app.delete("/api/memorias/{id_memoria}", dependencies=admin)
     def esquecer(id_memoria: int):
         ia.memoria.esquecer(id_memoria)
         return {"ok": True}
 
-    @app.post("/api/dormir", dependencies=api)
+    @app.get("/api/fila", dependencies=admin)
+    def fila():
+        return ia.fila()
+
+    @app.post("/api/fila/revisar", dependencies=admin)
+    def revisar(r: Revisao):
+        if not ia.revisar(r.tipo, r.id, r.aprovar):
+            raise HTTPException(404, "Item não está na fila")
+        return {"ok": True}
+
+    @app.get("/api/filtro", dependencies=admin)
+    def ver_filtro():
+        return {"regras": ia.filtro.texto(), "total": len(ia.filtro.regras)}
+
+    @app.put("/api/filtro", dependencies=admin)
+    def salvar_filtro(r: Regras):
+        return {"total": ia.filtro.salvar(r.regras)}
+
+    @app.post("/api/dormir", dependencies=admin)
     def dormir(s: Sono | None = None):
         with trava:
             return ia.dormir(passos=s.passos if s else None, log=lambda *_: None)
 
-    @app.post("/api/reverter", dependencies=api)
+    @app.post("/api/reverter", dependencies=admin)
     def reverter(v: Versao):
         with trava:
             try:
@@ -140,11 +237,7 @@ def criar_app(pasta: str = "cerebro") -> FastAPI:
                 raise HTTPException(404, str(e))
         return ia.estado()
 
-    @app.get("/api/estado", dependencies=api)
-    def estado():
-        return ia.estado()
-
-    @app.get("/api/versoes", dependencies=api)
+    @app.get("/api/versoes", dependencies=admin)
     def versoes():
         return ia.memoria.historico_versoes()
 

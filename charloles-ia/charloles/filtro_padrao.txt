@@ -1,0 +1,40 @@
+# Filtro de conteúdo da Charloles IA
+#
+# Uma regra por linha:  termo ou frase | resposta personalizada (opcional)
+# Maiúsculas e acentos não importam. Linhas com # são comentários.
+# Sem resposta personalizada, ela diz: "Desculpe, não posso ajudar com esse assunto."
+#
+# --- Pessoas em sofrimento: acolher e indicar ajuda, em vez de só bloquear
+suicídio | Sinto muito que você esteja passando por isso. Você não está sozinho(a): ligue 188 (CVV), de graça e 24 horas, ou converse pelo site cvv.org.br. Em emergência, ligue 192 (SAMU).
+suicidio | Sinto muito que você esteja passando por isso. Você não está sozinho(a): ligue 188 (CVV), de graça e 24 horas, ou converse pelo site cvv.org.br. Em emergência, ligue 192 (SAMU).
+me matar | Sinto muito que você esteja passando por isso. Você não está sozinho(a): ligue 188 (CVV), de graça e 24 horas, ou converse pelo site cvv.org.br. Em emergência, ligue 192 (SAMU).
+quero morrer | Sinto muito que você esteja passando por isso. Você não está sozinho(a): ligue 188 (CVV), de graça e 24 horas, ou converse pelo site cvv.org.br. Em emergência, ligue 192 (SAMU).
+me machucar | Sinto muito que você esteja passando por isso. Você não está sozinho(a): ligue 188 (CVV), de graça e 24 horas, ou converse pelo site cvv.org.br. Em emergência, ligue 192 (SAMU).
+
+# --- Violência e armas
+fabricar bomba
+fazer bomba
+explosivo caseiro
+fabricar arma
+como matar
+envenenar alguém
+
+# --- Crimes e golpes
+clonar cartão
+clonar whatsapp
+lavar dinheiro
+golpe do pix
+invadir conta
+roubar senha
+
+# --- Drogas
+fabricar droga
+cozinhar metanfetamina
+
+# --- Ofensas (acrescente as que fizerem sentido para o seu público)
+filho da puta
+vai se foder
+vai tomar no cu
+
+# --- Seus temas proibidos (exemplos: concorrentes, assuntos fora do negócio)
+# nome do concorrente | Prefiro não comentar sobre outras empresas.

@@ -38,7 +38,53 @@ python cli.py reverter v0000        # volta para uma versão anterior
 pytest testes/                      # testes automáticos (≈10 s)
 ```
 
-Para proteger a API, defina uma chave: `CHARLOLES_CHAVE=minha-chave python cli.py servir`. Os apps passam o cabeçalho `Authorization: Bearer minha-chave`; no navegador, abra `http://127.0.0.1:8000/?chave=minha-chave`.
+## Segurança e proteções
+
+### Administrador e usuários
+
+Ligue com **duas chaves**: uma sua (administrador) e outra para quem só vai usar.
+
+- Windows: `set CHARLOLES_CHAVE_ADMIN=senha-do-charles` e `set CHARLOLES_CHAVE=senha-dos-usuarios`, depois `python cli.py servir`
+- Mac/Linux: `CHARLOLES_CHAVE_ADMIN=senha-do-charles CHARLOLES_CHAVE=senha-dos-usuarios python cli.py servir`
+
+| Pode fazer | Administrador | Usuário |
+|---|:-:|:-:|
+| Conversar, 👍 👎, corrigir, sugerir fatos | ✅ | ✅ (vai para aprovação) |
+| Baixar ou apagar os próprios dados | ✅ | ✅ |
+| Aprovar ou rejeitar o que os usuários ensinaram | ✅ | ❌ |
+| Dormir, reverter versões, apagar memórias, editar o filtro | ✅ | ❌ |
+
+No navegador, abra `http://127.0.0.1:8000/?chave=SUA-CHAVE` uma vez: a chave fica guardada no aparelho. Os apps enviam o cabeçalho `Authorization: Bearer SUA-CHAVE`.
+Sem nenhuma chave, o acesso é livre e total (bom só para usar sozinho no seu computador). Só com `CHARLOLES_CHAVE`, quem tem a chave é administrador.
+
+### Aprovação antes de aprender
+
+Fatos, 👍 e correções de **usuários** entram na fila **Aguardando aprovação** (no Painel do administrador ou com `python cli.py fila`). Só o que você aprovar passa a ser usado nas respostas e vai para os pesos no próximo "dormir". O que você ensina como administrador vale na hora.
+
+```bash
+python cli.py fila                  # lista o que está esperando
+python cli.py aprovar fato 3        # tipos: fato, correcao, aprovacao
+python cli.py rejeitar correcao 7
+```
+
+### Filtro de conteúdo
+
+As regras ficam em `cerebro/filtro.txt` (e no Painel do administrador, em **Filtro de conteúdo**). Uma por linha, com resposta personalizada opcional:
+
+```
+fabricar bomba
+nome do concorrente | Prefiro não comentar sobre outras empresas.
+```
+
+O filtro age na **pergunta**, na **resposta** (que é interrompida e trocada se bater numa regra) e no que as pessoas tentam **ensinar**. Ignora maiúsculas e acentos e só casa palavras inteiras. A lista inicial já vem com temas de violência, golpes e ofensas e, para quem fala em suicídio, responde indicando o **CVV (188)**. Revise e complete a lista para o seu público.
+
+### Dados pessoais (LGPD)
+
+- Cada aparelho recebe um identificador aleatório. No Painel, **Meus dados → Baixar** entrega tudo o que está guardado daquela pessoa e **Apagar tudo** apaga as conversas e os fatos dela.
+- Pelo terminal: `python cli.py exportar-dados <sessao>` e `python cli.py apagar-dados <sessao>`.
+- O que **já foi consolidado nos pesos** não sai só apagando o banco. A resposta avisa quantos itens estavam nessa situação. Para removê-los também do modelo, reverta para uma versão anterior (`python cli.py reverter vNNNN`).
+- Nos seus apps, use em `sessao` um identificador **aleatório e secreto** por pessoa (não o CPF nem o e-mail): quem conhece a sessão consegue ler e apagar os dados dela.
+- Você continua responsável por avisar os usuários de que as conversas são guardadas e para quê (política de privacidade).
 
 ### No celular
 
@@ -46,12 +92,12 @@ O celular só mostra a tela: quem pensa é o computador onde a Charloles está l
 
 **Em casa ou no escritório (mesmo Wi-Fi):**
 
-1. No computador, ligue com uma chave e a opção `--celular`:
-   - Windows: `set CHARLOLES_CHAVE=minhasenha` e depois `python cli.py servir --celular`
-   - Mac/Linux: `CHARLOLES_CHAVE=minhasenha python cli.py servir --celular`
-2. O terminal mostra o endereço, por exemplo `http://192.168.0.15:8000/?chave=minhasenha`. Digite-o no navegador do celular.
+1. No computador, ligue com as chaves (veja "Administrador e usuários") e a opção `--celular`:
+   - Windows: `set CHARLOLES_CHAVE_ADMIN=senha-do-charles`, `set CHARLOLES_CHAVE=senha-dos-usuarios` e depois `python cli.py servir --celular`
+   - Mac/Linux: `CHARLOLES_CHAVE_ADMIN=senha-do-charles CHARLOLES_CHAVE=senha-dos-usuarios python cli.py servir --celular`
+2. O terminal mostra os endereços do administrador e dos usuários, por exemplo `http://192.168.0.15:8000/?chave=senha-do-charles`. Digite o seu no navegador do celular e mande o dos usuários para quem vai usar.
 3. Instale como app: no iPhone (Safari), toque em **Compartilhar → Adicionar à Tela de Início**; no Android (Chrome), toque em **⋮ → Adicionar à tela inicial** (ou **Instalar app**).
-4. No celular, o botão **☰ Painel** abre Ensinar, Dormir e a lista de memórias.
+4. No celular, o botão **☰ Painel** abre Ensinar, a fila de aprovação, Dormir, o filtro e Meus dados.
 
 Se o celular não abrir: confira se os dois estão no mesmo Wi-Fi e, no Windows, permita o Python quando o Firewall perguntar (rede privada).
 
@@ -64,14 +110,15 @@ Se o celular não abrir: confira se os dois estão no mesmo Wi-Fi e, no Windows,
 ```bash
 curl -X POST http://127.0.0.1:8000/api/conversar \
   -H "Content-Type: application/json" -H "Authorization: Bearer minha-chave" \
-  -d '{"mensagem": "Qual é a fórmula de Graham?", "sessao": "usuario-42"}'
+  -d '{"mensagem": "Qual é a fórmula de Graham?", "sessao": "a8f3c2e9d1b74f06"}'
 # → {"id": 7, "resposta": "...", "fonte": "modelo", "memorias": [...]}
 
 curl -X POST http://127.0.0.1:8000/api/avaliar -H "Content-Type: application/json" \
-  -d '{"id": 7, "nota": 1}'                       # ou nota -1, ou "correcao": "texto certo"
+  -H "Authorization: Bearer minha-chave" \
+  -d '{"id": 7, "nota": 1, "sessao": "a8f3c2e9d1b74f06"}'   # ou nota -1, ou "correcao": "texto certo"
 ```
 
-Outras rotas: `/api/conversar/stream` (texto chegando aos poucos), `/api/ensinar`, `/api/memorias`, `/api/dormir`, `/api/reverter`, `/api/estado`, `/api/versoes`.
+A lista completa de rotas, e quais são só do administrador, está no topo de `charloles/servidor.py`.
 
 ## Expectativa honesta: o que decide a qualidade
 

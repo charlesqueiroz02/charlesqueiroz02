@@ -27,6 +27,7 @@
   header span { color:var(--suave); font-size:13px; flex:1; }
   #menu { display:none; border:1px solid var(--borda); background:var(--cartao); color:var(--texto); border-radius:10px; padding:6px 12px; font:inherit; font-size:14px; cursor:pointer; }
   #fundo-menu { display:none; }
+  aside #fechar { display:none; margin:0 0 12px; }
   #chat { flex:1; overflow-y:auto; padding:24px; display:flex; flex-direction:column; gap:16px; }
   .msg { max-width:720px; }
   .msg.usuario { align-self:flex-end; background:var(--usuario); color:var(--fundo); padding:10px 14px; border-radius:14px 14px 4px 14px; }
@@ -49,12 +50,21 @@
   .memoria { font-size:13px; padding:6px 0; border-bottom:1px solid var(--borda); display:flex; gap:6px; }
   .memoria span { flex:1; }
   .memoria a { color:var(--suave); cursor:pointer; text-decoration:none; }
-  #aviso { font-size:13px; color:var(--suave); min-height:20px; margin-top:6px; }
+  #aviso, .aviso { font-size:13px; color:var(--suave); min-height:20px; margin-top:6px; }
+  body:not(.admin) .so-admin { display:none; }
+  .item-fila { font-size:13px; padding:8px 0; border-bottom:1px solid var(--borda); }
+  .item-fila small { color:var(--suave); display:block; }
+  .item-fila .acoes { display:flex; gap:6px; margin-top:6px; }
+  .item-fila .acoes button { margin:0; padding:4px; }
+  #regras { height:160px; font:12px/1.4 ui-monospace,Menlo,monospace; }
+  .lado { display:flex; gap:6px; } .lado button { flex:1; }
+  button.perigo { color:#b42318; border-color:#f3c7c3; }
   @media (max-width: 800px) {
     body { grid-template-columns:1fr; }
     header { padding:12px 16px; padding-top:max(12px, env(safe-area-inset-top)); align-items:center; }
     header span { font-size:12px; }
     #menu { display:block; }
+    aside #fechar { display:block; }
     #chat { padding:16px; }
     .meta button { padding:6px 12px; font-size:15px; }
     form { padding:10px 12px; padding-bottom:max(10px, env(safe-area-inset-bottom)); }
@@ -77,19 +87,41 @@
 </main>
 <div id="fundo-menu"></div>
 <aside>
-  <h2>Estado do cérebro</h2>
-  <div id="estado"></div>
-  <h2>Ensinar um fato</h2>
+  <button id="fechar" type="button">✕ Fechar painel</button>
+  <div class="so-admin">
+    <h2>Estado do cérebro</h2>
+    <div id="estado"></div>
+  </div>
+  <h2 id="titulo-ensinar">Ensinar um fato</h2>
   <textarea id="fato" placeholder="Ex.: A empresa do Charles se chama Valorize."></textarea>
   <button id="ensinar">Guardar na memória</button>
-  <h2>Aprendizado profundo</h2>
-  <button class="primario" id="dormir">Dormir e consolidar</button>
-  <div id="aviso"></div>
-  <h2>O que ela lembra</h2>
-  <div id="memorias"></div>
+  <div class="aviso" id="aviso-ensinar"></div>
+  <div class="so-admin">
+    <h2>Aguardando aprovação <span id="total-fila"></span></h2>
+    <div id="fila"></div>
+    <h2>Aprendizado profundo</h2>
+    <button class="primario" id="dormir">Dormir e consolidar</button>
+    <div class="aviso" id="aviso"></div>
+    <h2>O que ela lembra</h2>
+    <div id="memorias"></div>
+    <h2>Filtro de conteúdo</h2>
+    <textarea id="regras" spellcheck="false"></textarea>
+    <button id="salvar-filtro">Salvar filtro</button>
+    <div class="aviso" id="aviso-filtro"></div>
+  </div>
+  <h2>Meus dados</h2>
+  <div class="lado">
+    <button id="exportar">Baixar</button>
+    <button id="apagar" class="perigo">Apagar tudo</button>
+  </div>
+  <div class="aviso" id="aviso-dados"></div>
 </aside>
 <script>
-const sessao = "web-" + Math.random().toString(36).slice(2, 8);
+// Identificador desta pessoa, guardado no aparelho (aleatório e impossível de adivinhar).
+// getRandomValues funciona também em http:// na rede local, ao contrário de randomUUID.
+function novoId() { const b = new Uint8Array(16); crypto.getRandomValues(b); return "web-" + Array.from(b, x => x.toString(16).padStart(2, "0")).join(""); }
+let sessao = localStorage.getItem("charloles-sessao");
+if (!sessao) { sessao = novoId(); localStorage.setItem("charloles-sessao", sessao); }
 const chat = document.getElementById("chat");
 // A chave vem do link (?chave=...) uma vez e fica guardada no aparelho,
 // para o ícone da tela inicial continuar funcionando.
@@ -97,6 +129,8 @@ const chaveLink = new URLSearchParams(location.search).get("chave");
 if (chaveLink) { localStorage.setItem("charloles-chave", chaveLink); history.replaceState(null, "", "/"); }
 const chave = localStorage.getItem("charloles-chave");
 const cab = { "Content-Type": "application/json", ...(chave ? { Authorization: "Bearer " + chave } : {}) };
+let admin = false;
+
 async function api(rota, corpo, metodo) {
   const r = await fetch(rota, { method: metodo || (corpo ? "POST" : "GET"), headers: cab, body: corpo ? JSON.stringify(corpo) : undefined });
   if (r.status === 401) {
@@ -106,6 +140,7 @@ async function api(rota, corpo, metodo) {
   }
   return r;
 }
+async function erro(r) { try { return (await r.json()).detail || "Erro"; } catch { return "Erro"; } }
 
 function el(tag, classe, texto) { const e = document.createElement(tag); if (classe) e.className = classe; if (texto) e.textContent = texto; return e; }
 
@@ -124,7 +159,7 @@ async function enviar(msg) {
       if (!p.startsWith("data: ")) continue;
       const ev = JSON.parse(p.slice(6));
       if (ev.fim) { montarMeta(meta, ev, texto); atualizar(); }
-      else if (ev.substituir !== undefined) { texto.textContent = ev.substituir; }
+      else if (ev.substituir !== undefined) { texto.textContent = ev.substituir; primeiro = false; }
       else { if (primeiro) { texto.textContent = ""; primeiro = false; } texto.textContent += ev.texto; }
       chat.scrollTop = chat.scrollHeight;
     }
@@ -132,15 +167,23 @@ async function enviar(msg) {
 }
 
 function montarMeta(meta, ev, texto) {
-  const fonte = { modelo: "modelo", memoria: "memória", calculadora: "calculadora", data_hora: "relógio" }[ev.fonte] || ev.fonte;
-  meta.append(el("span", "", "#" + ev.id + " · " + fonte + (ev.memorias.length ? " · usou " + ev.memorias.length + " memória(s)" : "")));
+  const fonte = { modelo: "modelo", memoria: "memória", calculadora: "calculadora", data_hora: "relógio", filtro: "filtro" }[ev.fonte] || ev.fonte;
+  const info = el("span", "", "#" + ev.id + " · " + fonte + (ev.memorias.length ? " · usou " + ev.memorias.length + " memória(s)" : ""));
+  meta.append(info);
+  if (ev.fonte === "filtro") return;
   const bom = el("button", "", "👍"), ruim = el("button", "", "👎"), corrigir = el("button", "", "Corrigir");
-  bom.onclick = async () => { await api("/api/avaliar", { id: ev.id, nota: 1 }); bom.classList.add("ativo"); ruim.classList.remove("ativo"); atualizar(); };
-  ruim.onclick = async () => { await api("/api/avaliar", { id: ev.id, nota: -1 }); ruim.classList.add("ativo"); bom.classList.remove("ativo"); atualizar(); };
+  const avaliar = async (corpo) => {
+    const r = await api("/api/avaliar", { id: ev.id, sessao, ...corpo });
+    if (!r.ok) { info.textContent = await erro(r); return false; }
+    const j = await r.json();
+    if (j.aguardando_aprovacao) info.textContent = "#" + ev.id + " · obrigado! Vai para aprovação do administrador.";
+    atualizar(); return true;
+  };
+  bom.onclick = async () => { if (await avaliar({ nota: 1 })) { bom.classList.add("ativo"); ruim.classList.remove("ativo"); } };
+  ruim.onclick = async () => { if (await avaliar({ nota: -1 })) { ruim.classList.add("ativo"); bom.classList.remove("ativo"); } };
   corrigir.onclick = async () => {
     const certo = prompt("Qual seria a resposta certa?", texto.textContent); if (!certo) return;
-    await api("/api/avaliar", { id: ev.id, nota: 1, correcao: certo });
-    texto.textContent = certo; corrigir.classList.add("ativo"); atualizar();
+    if (await avaliar({ nota: 1, correcao: certo })) { texto.textContent = certo; corrigir.classList.add("ativo"); }
   };
   meta.append(bom, ruim, corrigir);
 }
@@ -148,10 +191,12 @@ function montarMeta(meta, ev, texto) {
 async function atualizar() {
   const e = await (await api("/api/estado")).json();
   document.getElementById("versao").textContent = `versão ${e.versao} · ${(e.parametros / 1e6).toFixed(1)}M parâmetros · ${e.dispositivo}`;
+  if (!admin) return;
   const linhas = [["Memórias", e.memorias], ["Conversas", e.interacoes], ["Aprovadas", e.aprovadas], ["Corrigidas", e.corrigidas],
-                  ["Para consolidar", e.pendentes_consolidar], ["Regenerações", e.regeneracoes_aceitas]];
+                  ["Aguardando aprovação", e.aguardando_aprovacao], ["Para consolidar", e.pendentes_consolidar], ["Regenerações", e.regeneracoes_aceitas]];
   const estado = document.getElementById("estado"); estado.replaceChildren();
   for (const [k, v] of linhas) { const d = el("div", "num"); d.append(el("span", "", k), el("b", "", String(v))); estado.append(d); }
+
   const mems = await (await api("/api/memorias?limite=30")).json();
   const lista = document.getElementById("memorias"); lista.replaceChildren();
   for (const m of mems) {
@@ -159,16 +204,53 @@ async function atualizar() {
     x.onclick = async () => { await api("/api/memorias/" + m.id, null, "DELETE"); atualizar(); };
     d.append(el("span", "", m.texto), x); lista.append(d);
   }
+
+  const fila = await (await api("/api/fila")).json();
+  document.getElementById("total-fila").textContent = fila.length ? `(${fila.length})` : "";
+  const caixa = document.getElementById("fila"); caixa.replaceChildren();
+  if (!fila.length) caixa.append(el("div", "aviso", "Nada esperando aprovação."));
+  for (const item of fila) {
+    const d = el("div", "item-fila");
+    const rotulo = { fato: "Fato sugerido", correcao: "Correção", aprovacao: "Resposta aprovada" }[item.tipo];
+    d.append(el("small", "", rotulo + (item.pergunta ? " · pergunta: " + item.pergunta : "")), el("div", "", item.texto));
+    const acoes = el("div", "acoes"), sim = el("button", "", "✓ Aprovar"), nao = el("button", "perigo", "✕ Rejeitar");
+    const revisar = async (aprovar) => { await api("/api/fila/revisar", { tipo: item.tipo, id: item.id, aprovar }); atualizar(); };
+    sim.onclick = () => revisar(true); nao.onclick = () => revisar(false);
+    acoes.append(sim, nao); d.append(acoes); caixa.append(d);
+  }
+}
+
+async function iniciar() {
+  admin = (await (await api("/api/papel")).json()).papel === "admin";
+  document.body.classList.toggle("admin", admin);
+  if (!admin) {
+    document.getElementById("titulo-ensinar").textContent = "Sugerir um fato";
+    document.getElementById("ensinar").textContent = "Enviar para aprovação";
+  } else {
+    document.getElementById("regras").value = (await (await api("/api/filtro")).json()).regras;
+  }
+  atualizar();
 }
 
 const alternarMenu = () => document.body.classList.toggle("menu-aberto");
 document.getElementById("menu").onclick = alternarMenu;
 document.getElementById("fundo-menu").onclick = alternarMenu;
+document.getElementById("fechar").onclick = alternarMenu;
 const celular = matchMedia("(max-width: 800px)").matches;
 if (celular) document.getElementById("entrada").placeholder = "Escreva sua mensagem…";
 document.getElementById("form").onsubmit = e => { e.preventDefault(); const t = document.getElementById("entrada"); const m = t.value.trim(); if (m) { t.value = ""; enviar(m); } };
 document.getElementById("entrada").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !celular) { e.preventDefault(); document.getElementById("form").requestSubmit(); } };
-document.getElementById("ensinar").onclick = async () => { const f = document.getElementById("fato"); if (!f.value.trim()) return; await api("/api/ensinar", { fato: f.value.trim() }); f.value = ""; atualizar(); };
+
+document.getElementById("ensinar").onclick = async () => {
+  const f = document.getElementById("fato"), aviso = document.getElementById("aviso-ensinar");
+  if (!f.value.trim()) return;
+  const r = await api("/api/ensinar", { fato: f.value.trim(), sessao });
+  if (!r.ok) { aviso.textContent = await erro(r); return; }
+  const j = await r.json();
+  aviso.textContent = j.aguardando_aprovacao ? "Enviado! Ela passa a usar depois que o administrador aprovar."
+    : j.id ? "Guardado na memória." : "Ela já sabia disso.";
+  f.value = ""; atualizar();
+};
 document.getElementById("dormir").onclick = async () => {
   const aviso = document.getElementById("aviso"); aviso.textContent = "Dormindo e consolidando… isso pode levar alguns minutos.";
   const r = await (await api("/api/dormir", {})).json();
@@ -177,7 +259,26 @@ document.getElementById("dormir").onclick = async () => {
     : "Nada novo para consolidar. Aprove, corrija ou ensine algo primeiro.";
   atualizar();
 };
-atualizar();
+document.getElementById("salvar-filtro").onclick = async () => {
+  const r = await api("/api/filtro", { regras: document.getElementById("regras").value }, "PUT");
+  document.getElementById("aviso-filtro").textContent = r.ok ? `Filtro salvo: ${(await r.json()).total} regras ativas.` : await erro(r);
+};
+document.getElementById("exportar").onclick = async () => {
+  const dados = await (await api("/api/meus-dados?sessao=" + encodeURIComponent(sessao))).json();
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(dados, null, 2)], { type: "application/json" }));
+  a.download = "meus-dados-charloles.json"; a.click();
+  document.getElementById("aviso-dados").textContent = `${dados.conversas.length} conversa(s) e ${dados.fatos_ensinados.length} fato(s) baixados.`;
+};
+document.getElementById("apagar").onclick = async () => {
+  if (!confirm("Apagar todas as suas conversas e fatos ensinados? Isso não pode ser desfeito.")) return;
+  const r = await (await api("/api/meus-dados/apagar", { sessao })).json();
+  chat.replaceChildren();
+  sessao = novoId(); localStorage.setItem("charloles-sessao", sessao);
+  document.getElementById("aviso-dados").textContent = `Apagado: ${r.conversas_apagadas} conversa(s) e ${r.fatos_apagados} fato(s).` + (r.aviso ? " " + r.aviso : "");
+  atualizar();
+};
+iniciar();
 </script>
 </body>
 </html>
