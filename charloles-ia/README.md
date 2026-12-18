@@ -11,7 +11,7 @@ Inteligência artificial **própria**, escrita do zero em Python/PyTorch: sem AP
 | Treino | `charloles/treino.py` | AdamW, aquecimento + cosseno, corte de gradiente, precisão mista em GPU, checkpoints atômicos. |
 | Memória | `charloles/memoria.py` | SQLite + busca BM25 (RAG): o que ela aprende numa conversa já vale na próxima resposta. |
 | Biblioteca | `charloles/biblioteca.py` | Livros e documentos (PDF, Word, TXT) para consulta, com busca de texto completo e citação da página. |
-| Ferramentas | `charloles/ferramentas.py` | Calculadora segura, data e hora, "lembre que…". Fácil de acrescentar novas. |
+| Ferramentas | `charloles/ferramentas.py` | Contas exatas: calculadora segura, Graham, Bazin, juros compostos, data e hora, "lembre que…". Fácil de acrescentar novas. |
 | Aprendizado contínuo | `charloles/cerebro.py` | O ciclo regenerativo (abaixo). |
 | API + interface | `charloles/servidor.py`, `charloles/web/` | FastAPI com respostas em tempo real e tela de chat com 👍 👎 e Corrigir. |
 
@@ -38,6 +38,25 @@ python cli.py estado                # versões, memórias, conversas
 python cli.py reverter v0000        # volta para uma versão anterior
 pytest testes/                      # testes automáticos (≈15 s)
 ```
+
+## Ferramentas financeiras (cálculo exato)
+
+Quando a pergunta é uma conta, a Charloles não "adivinha": ela reconhece o pedido, aplica a fórmula e responde com precisão de máquina, mostrando a conta. Funciona no chat, no celular e na API, sem precisar treinar nada.
+
+| Pergunte assim | Ela responde |
+|---|---|
+| "Preço justo de Graham com LPA 5 e VPA 30" | √(22,5 × 5 × 30) = **R$ 58,09** |
+| "Graham LPA 4,50 VPA 22,30 cotação 28" | R$ 47,52, ação 41,07% abaixo (margem de segurança) |
+| "Preço teto de Bazin com dividendos de R$ 2,40" | R$ 2,40 ÷ 6% = **R$ 40,00** |
+| "Bazin proventos 3,20 yield de 8% cotação 35,90" | R$ 40,00, ação 10,25% abaixo do teto |
+| "Quanto rendem R$ 1.000 a 1% ao mês por 5 anos, aportando R$ 200 por mês?" | Montante **R$ 18.150,63**, investido R$ 13.000,00, juros R$ 5.150,63 |
+| "Juros compostos de 10 mil a 12% ao ano por 3 anos" | Converte para a taxa mensal equivalente: **R$ 14.049,28** |
+
+- **Graham:** √(22,5 × LPA × VPA). Com LPA ou VPA negativos ela avisa que a fórmula não se aplica.
+- **Bazin:** dividendos anuais por ação ÷ yield mínimo (6% se você não disser outro).
+- **Juros compostos:** M = C × (1 + i)ⁿ + A × ((1 + i)ⁿ − 1) ÷ i, com aportes no fim de cada mês. Aceita "ao mês", "a.m.", "ao ano", "a.a.", prazos em meses e anos, valores como "1.000,50", "10 mil", "1 milhão".
+- Se faltar um dado, ela pede o que falta em vez de inventar. Perguntas de conversa ("quem foi Graham?") continuam com o cérebro.
+- Para usar em outro programa Python: `from charloles.ferramentas import graham, bazin, juros_compostos`.
 
 ## Livros, leitura e memória
 
