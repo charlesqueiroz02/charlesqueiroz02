@@ -1,3 +1,4 @@
+import { confirmar } from './Confirmacao';
 import { ChevronDown, ChevronUp, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Navegacao, RefPrograma } from '../App';
@@ -141,11 +142,14 @@ export function Player({ treino, programa, loja, nav }: { treino: Treino; progra
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fase]);
 
-  const sair = () => {
-    if (fase === 'fim' || confirm('Sair do treino? O progresso deste treino não será salvo.')) {
+  const sair = async () => {
+    if (fase === 'fim') return nav.voltar();
+    const estavaPausado = pausado;
+    setPausado(true);
+    if (await confirmar('Sair do treino? O progresso deste treino não será salvo.', 'Sair')) {
       calar();
       nav.voltar();
-    }
+    } else if (!estavaPausado) setPausado(false);
   };
 
   // Botão voltar do Android dentro do player pede confirmação para sair

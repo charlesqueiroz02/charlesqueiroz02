@@ -1,6 +1,7 @@
 import { BarChart3, Dices, Dumbbell, Home, ListChecks } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Ajustes } from './components/Ajustes';
+import { Confirmacao } from './components/Confirmacao';
 import { ExercicioDetalhe } from './components/ExercicioDetalhe';
 import { Exercicios } from './components/Exercicios';
 import { Gerador } from './components/Gerador';
@@ -110,7 +111,12 @@ export default function App() {
   const abaAtual = ABAS.find((a) => a.id === tela.nome)?.id;
 
   if (tela.nome === 'player') {
-    return <Player treino={tela.treino} programa={tela.programa} loja={loja} nav={nav} />;
+    return (
+      <>
+        <Player treino={tela.treino} programa={tela.programa} loja={loja} nav={nav} />
+        <Confirmacao />
+      </>
+    );
   }
 
   return (
@@ -125,6 +131,7 @@ export default function App() {
       {tela.nome === 'programa' && <ProgramaDetalhe id={tela.id} loja={loja} nav={nav} />}
       {tela.nome === 'ajustes' && <Ajustes loja={loja} nav={nav} />}
 
+      <Confirmacao />
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--linha)] bg-[var(--cartao)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
         <div className="mx-auto flex max-w-xl">
           {ABAS.map(({ id, nome, Icone }) => {

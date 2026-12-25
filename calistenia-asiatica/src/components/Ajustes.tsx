@@ -1,3 +1,4 @@
+import { confirmar } from './Confirmacao';
 import type { Navegacao } from '../App';
 import type { Loja } from '../lib/armazenamento';
 import { falar } from '../lib/audio';
@@ -58,7 +59,7 @@ export function Ajustes({ loja, nav }: { loja: Loja; nav: Navegacao }) {
         <p className="font-semibold text-[var(--tinta)]">Seus dados ficam só neste aparelho.</p>
         <p className="mt-1">O app funciona offline e não envia nada para a internet.</p>
         <button
-          onClick={() => confirm('Apagar todo o histórico, favoritos e progresso dos programas?') && loja.apagarTudo()}
+          onClick={async () => (await confirmar('Apagar todo o histórico, favoritos e progresso dos programas?', 'Apagar')) && loja.apagarTudo()}
           className="mt-3 font-semibold text-[var(--vermelho)]"
         >
           Apagar todos os dados

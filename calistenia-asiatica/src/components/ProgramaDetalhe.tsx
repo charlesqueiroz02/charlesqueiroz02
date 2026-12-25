@@ -1,3 +1,4 @@
+import { confirmar } from './Confirmacao';
 import { Check, Moon, RotateCcw } from 'lucide-react';
 import type { Navegacao } from '../App';
 import { PROGRAMAS } from '../data/programas';
@@ -24,7 +25,7 @@ export function ProgramaDetalhe({ id, loja, nav }: { id: string; loja: Loja; nav
           feitos.size > 0 ? (
             <button
               aria-label="Reiniciar programa"
-              onClick={() => confirm('Reiniciar o programa e desmarcar todos os dias?') && loja.reiniciarPrograma(p.id)}
+              onClick={async () => (await confirmar('Reiniciar o programa e desmarcar todos os dias?', 'Reiniciar')) && loja.reiniciarPrograma(p.id)}
               className="rounded-full p-2 active:bg-black/5"
             >
               <RotateCcw size={20} />

@@ -1,3 +1,4 @@
+import { confirmar } from './Confirmacao';
 import { Clock, Dumbbell, Heart, Pause, Play, Trash2 } from 'lucide-react';
 import type { Navegacao, RefPrograma } from '../App';
 import type { Loja } from '../lib/armazenamento';
@@ -32,8 +33,8 @@ export function TreinoDetalhe({
             {salvo && (
               <button
                 aria-label="Excluir treino salvo"
-                onClick={() => {
-                  if (confirm('Excluir este treino salvo?')) {
+                onClick={async () => {
+                  if (await confirmar('Excluir este treino salvo?', 'Excluir')) {
                     loja.removerTreinoSalvo(treino.id);
                     nav.voltar();
                   }
