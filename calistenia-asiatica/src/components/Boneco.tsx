@@ -1,61 +1,57 @@
-import { useEffect, useRef } from 'react';
-import { CHAO, esqueleto, MEDIDAS, poseEm, type Animacao, type Lado } from '../lib/boneco';
+import { useEffect, useId, useRef } from 'react';
+import { desenharPersonagem, novoEstado, passoEstado } from '../lib/anime';
+import { esqueleto, poseEm, type Animacao } from '../lib/boneco';
 
-function caminho(l: Lado) {
-  const f = (p: [number, number]) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
-  return `M${f(l.ombro)}L${f(l.cotovelo)}L${f(l.mao)}M${f(l.quadril)}L${f(l.joelho)}L${f(l.tornozelo)}L${f(l.ponta)}`;
-}
-
-/** Desenha o bonequinho e anima com requestAnimationFrame (sem re-render do React a cada quadro). */
+/**
+ * Personagem animada em estilo anime. Redesenha um <g> a cada quadro
+ * (requestAnimationFrame), sem re-render do React.
+ */
 export function Boneco({ anim, animar = true, className = '' }: { anim: Animacao; animar?: boolean; className?: string }) {
-  const tras = useRef<SVGPathElement>(null);
-  const frente = useRef<SVGPathElement>(null);
-  const tronco = useRef<SVGPathElement>(null);
-  const cabeca = useRef<SVGCircleElement>(null);
+  const g = useRef<SVGGElement>(null);
   const momento = useRef(anim.capa ?? 0);
+  const filtro = `longe${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
 
   useEffect(() => {
+    const st = novoEstado();
     const reduzir = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const desenhar = (m: number) => {
-      const e = esqueleto(poseEm(anim, m), anim.vista);
-      const f = (p: [number, number]) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
-      tras.current?.setAttribute('d', caminho(e.E));
-      frente.current?.setAttribute('d', caminho(e.D));
-      const ombrosQuadril =
-        anim.vista === 'frente'
-          ? `M${f(e.E.ombro)}L${f(e.D.ombro)}M${f(e.E.quadril)}L${f(e.D.quadril)}`
-          : '';
-      tronco.current?.setAttribute('d', `M${f(e.ombros)}L${f(e.quadril)}${ombrosQuadril}`);
-      cabeca.current?.setAttribute('cx', e.cabeca[0].toFixed(1));
-      cabeca.current?.setAttribute('cy', e.cabeca[1].toFixed(1));
+    const desenhar = (m: number, agora: number, dt: number) => {
+      const pose = poseEm(anim, m);
+      const e = esqueleto(pose, anim.vista);
+      passoEstado(st, e, dt, agora);
+      if (g.current) g.current.innerHTML = desenharPersonagem(e, pose, anim.vista, st, agora, filtro);
     };
     if (!animar || reduzir) {
-      desenhar(animar ? momento.current : (anim.capa ?? 0));
+      desenhar(animar ? momento.current : (anim.capa ?? 0), 0, 0);
       return;
     }
     let id = 0;
     let antes = performance.now();
-    const passo = (agora: number) => {
-      momento.current += (agora - antes) / 1000 / anim.duracao;
-      antes = agora;
-      desenhar(momento.current);
+    const passo = (agoraMs: number) => {
+      const dt = Math.min(0.05, (agoraMs - antes) / 1000);
+      antes = agoraMs;
+      momento.current += dt / anim.duracao;
+      desenhar(momento.current, agoraMs / 1000, dt);
       id = requestAnimationFrame(passo);
     };
-    desenhar(momento.current);
+    desenhar(momento.current, performance.now() / 1000, 0);
     id = requestAnimationFrame(passo);
     return () => cancelAnimationFrame(id);
-  }, [anim, animar]);
+  }, [anim, animar, filtro]);
 
-  const ladoView = anim.vista === 'lado';
   return (
-    <svg viewBox="-6 -10 212 212" className={className} role="img" aria-label="Demonstração do movimento">
-      <line x1="30" x2="170" y1={CHAO} y2={CHAO} stroke="currentColor" strokeOpacity=".18" strokeWidth="3" strokeLinecap="round" />
-      <g fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        <path ref={tras} strokeWidth="7" strokeOpacity={ladoView ? 0.38 : 1} />
-        <path ref={tronco} strokeWidth="8" />
-        <path ref={frente} strokeWidth="7" stroke={ladoView ? 'var(--vermelho)' : 'currentColor'} />
-      </g>
-      <circle ref={cabeca} r={MEDIDAS.cabeca} fill="currentColor" />
+    <svg viewBox="-6 -14 212 214" className={className} role="img" aria-label="Demonstração do movimento">
+      <defs>
+        <filter id={filtro}>
+          <feColorMatrix type="matrix" values="0.74 0 0 0 0  0 0.74 0 0 0  0 0 0.8 0 0  0 0 0 1 0" />
+        </filter>
+        <radialGradient id={`${filtro}sol`}>
+          <stop offset="0" stopColor="#d8362c" stopOpacity=".16" />
+          <stop offset="1" stopColor="#d8362c" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <circle cx="100" cy="86" r="78" fill={`url(#${filtro}sol)`} />
+      <line x1="22" x2="178" y1="192" y2="192" stroke="currentColor" strokeOpacity=".16" strokeWidth="2" strokeLinecap="round" />
+      <g ref={g} />
     </svg>
   );
 }
