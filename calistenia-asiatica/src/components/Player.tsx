@@ -1,3 +1,4 @@
+import { MidiaExercicio, temDemonstracao } from './MidiaExercicio';
 import { confirmar } from './Confirmacao';
 import { ChevronDown, ChevronUp, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -198,6 +199,7 @@ export function Player({ treino, programa, loja, nav }: { treino: Treino; progra
 
   const ehDescanso = fase === 'rodando' && etapa.tipo === 'descanso';
   const titulo = fase === 'preparo' ? 'Prepare-se' : ehDescanso ? 'Descanso' : ex.nome;
+  const demo = temDemonstracao(ex.id);
   const R = 110;
   const C = 2 * Math.PI * R;
 
@@ -241,7 +243,12 @@ export function Player({ treino, programa, loja, nav }: { treino: Treino; progra
         <h1 className="mt-1 text-center text-2xl font-extrabold leading-tight">{fase === 'preparo' || ehDescanso ? ex.nome : titulo}</h1>
         {(fase === 'preparo' || ehDescanso) && <div className="mt-1 text-lg font-bold text-[var(--vermelho-claro)]">{titulo}</div>}
 
-        <div className="relative mt-5 h-64 w-64">
+        {demo && (
+          <div className="mt-4 aspect-square w-full max-w-[15rem] overflow-hidden rounded-3xl bg-white/[0.06] text-[var(--papel)]">
+            <MidiaExercicio ex={ex} modo="grande" pausado={pausado} />
+          </div>
+        )}
+        <div className={`relative ${demo ? 'mt-4 h-36 w-36' : 'mt-5 h-64 w-64'}`}>
           <svg viewBox="0 0 240 240" className="h-full w-full -rotate-90">
             <circle cx="120" cy="120" r={R} fill="none" stroke="rgba(255,255,255,.12)" strokeWidth="10" />
             <circle
@@ -258,9 +265,9 @@ export function Player({ treino, programa, loja, nav }: { treino: Treino; progra
             />
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <div className="text-6xl">{ex.emoji}</div>
-            <div className="mt-1 font-mono text-5xl font-bold tabular-nums">{formatarTempo(Math.ceil(restante))}</div>
-            {pausado && <div className="mt-1 text-sm font-bold uppercase tracking-widest opacity-70">Pausado</div>}
+            {!demo && <div className="text-6xl">{ex.emoji}</div>}
+            <div className={`mt-1 font-mono font-bold tabular-nums ${demo ? 'text-4xl' : 'text-5xl'}`}>{formatarTempo(Math.ceil(restante))}</div>
+            {pausado && <div className="mt-1 text-xs font-bold uppercase tracking-widest opacity-70">Pausado</div>}
           </div>
         </div>
 

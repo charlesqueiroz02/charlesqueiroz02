@@ -1,3 +1,4 @@
+import { MidiaExercicio } from './MidiaExercicio';
 import { Search } from 'lucide-react';
 import { useState } from 'react';
 import type { Navegacao } from '../App';
@@ -68,7 +69,9 @@ export function Exercicios({ nav }: { nav: Navegacao }) {
       <div className="mx-4 divide-y divide-[var(--linha)] overflow-hidden rounded-2xl border border-[var(--linha)] bg-[var(--cartao)]">
         {lista.map((e) => (
           <button key={e.id} onClick={() => nav.ir({ nome: 'exercicio', id: e.id })} className="flex w-full items-center gap-3 px-3 py-2.5 text-left active:bg-black/5">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--papel)] text-2xl">{e.emoji}</span>
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[var(--papel)]">
+              <MidiaExercicio ex={e} modo="mini" />
+            </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[15px] font-semibold">{e.nome}</span>
               <span className="block truncate text-xs text-[var(--tinta-2)]">

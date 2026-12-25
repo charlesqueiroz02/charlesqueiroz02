@@ -22,6 +22,14 @@ React + Vite + Tailwind, mesmo padrão do Dicta AI. Funciona 100% offline (PWA) 
 - **Progresso**: sequência de dias, melhor sequência, minutos totais, gráfico de 14 dias e histórico.
 - **Ajustes**: voz, bipes, tempo de preparação e duração do descanso.
 
+## Vídeos, imagens e animações dos exercícios
+Cada exercício mostra, nesta ordem de prioridade: **vídeo → imagem → ilustração animada → emoji**.
+- **Vídeo ou imagem:** coloque o arquivo em `src/midia/` com o id do exercício como nome
+  (ex.: `shuai-shou.mp4`, `shuai-shou.jpg`). O app encontra sozinho no próximo build. Ver `src/midia/LEIA-ME.md`.
+- **Ilustração animada:** bonequinho desenhado em código (`src/lib/boneco.ts`), com os movimentos em
+  `src/data/animacoes.ts`. Amostra pronta: Shuai Shou, agachamento, polichinelo sem salto,
+  Baduanjin "sustentar o céu" e marcha no lugar.
+
 ## Rodar
     npm install
     npm run dev        # desenvolvimento

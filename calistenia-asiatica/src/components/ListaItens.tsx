@@ -1,3 +1,4 @@
+import { MidiaExercicio } from './MidiaExercicio';
 import { Repeat } from 'lucide-react';
 import type { Navegacao } from '../App';
 import { MAPA_EXERCICIOS } from '../data/exercicios';
@@ -20,7 +21,9 @@ export function ListaItens({ treino, nav }: { treino: Treino; nav: Navegacao }) 
         onClick={() => nav.ir({ nome: 'exercicio', id: e.id })}
         className="flex w-full items-center gap-3 px-3 py-2.5 text-left active:bg-black/5"
       >
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--papel)] text-2xl">{e.emoji}</span>
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[var(--papel)]">
+          <MidiaExercicio ex={e} modo="mini" />
+        </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold">{e.nome}</span>
           <span className="block truncate text-xs text-[var(--tinta-2)]">

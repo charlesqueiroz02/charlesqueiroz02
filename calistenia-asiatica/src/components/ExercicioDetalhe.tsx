@@ -1,3 +1,4 @@
+import { MidiaExercicio, temDemonstracao } from './MidiaExercicio';
 import { AlertTriangle, ArrowDown, ArrowUp, Lightbulb, Play } from 'lucide-react';
 import type { Navegacao } from '../App';
 import { MAPA_EXERCICIOS } from '../data/exercicios';
@@ -29,7 +30,13 @@ export function ExercicioDetalhe({ id, nav }: { id: string; nav: Navegacao }) {
     <div>
       <Cabecalho titulo="" voltar={nav.voltar} />
       <div className="px-4">
-        <div className="flex h-40 items-center justify-center rounded-3xl bg-[var(--cartao)] text-8xl shadow-sm">{e.emoji}</div>
+        <div
+          className={`mx-auto flex items-center justify-center overflow-hidden rounded-3xl bg-[var(--cartao)] shadow-sm ${
+            temDemonstracao(e.id) ? 'aspect-square w-full max-w-xs' : 'h-40'
+          }`}
+        >
+          <MidiaExercicio ex={e} modo="grande" />
+        </div>
         <div className="mt-4 text-sm font-semibold text-[var(--vermelho)]">
           {BANDEIRAS[e.origem]} {e.estilo ? `${e.estilo} · ` : ''}
           {e.origem}
