@@ -32,6 +32,30 @@ export function Toasts() {
   );
 }
 
+// ------------------------------------------------------------ confirmação (substitui window.confirm, bloqueado em iframes)
+let openAsk: (m: string, r: (v: boolean) => void) => void = (_m, r) => r(false);
+export const ask = (message: string) => new Promise<boolean>((r) => openAsk(message, r));
+
+export function ConfirmHost() {
+  const [st, setSt] = useState<{ m: string; r: (v: boolean) => void } | null>(null);
+  useEffect(() => {
+    openAsk = (m, r) => setSt({ m, r });
+  }, []);
+  const done = (v: boolean) => {
+    st?.r(v);
+    setSt(null);
+  };
+  return (
+    <Modal open={!!st} onClose={() => done(false)} title="Confirmar">
+      <p className="text-[15px]">{st?.m}</p>
+      <div className="mt-5 flex gap-2">
+        <Button variant="secondary" className="flex-1" onClick={() => done(false)}>Voltar</Button>
+        <Button className="flex-1" onClick={() => done(true)}>Confirmar</Button>
+      </div>
+    </Modal>
+  );
+}
+
 export const errMsg = (e: unknown) => (e instanceof AppError ? e.message : 'Algo deu errado. Tente novamente.');
 
 /** Executa uma ação mostrando carregamento, sucesso e erro. */

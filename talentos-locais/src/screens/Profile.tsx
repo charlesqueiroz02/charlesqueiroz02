@@ -3,7 +3,7 @@ import {
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { ProCard } from '../components/ProCard';
-import { Avatar, Badge, Button, Card, EmptyState, Field, Modal, Notice, TopBar, inputCls, useAction } from '../components/ui';
+import { Avatar, ask, Badge, Button, Card, EmptyState, Field, Modal, Notice, TopBar, inputCls, useAction } from '../components/ui';
 import { deleteAccount, exportMyData, logout, setMarketingConsent, updateMe } from '../data/actions';
 import { resetDemo, useStore } from '../data/store';
 import { ROLE_LABEL, isAdmin } from '../lib/permissions';
@@ -76,7 +76,7 @@ export function ProfileHub() {
         <Row icon={<LogOut className="size-5" />} label="Sair" onClick={() => { logout(); go('/'); }} right={<span />} />
       </Card>
       <div className="mt-6 px-4 text-center">
-        <Button variant="ghost" size="sm" icon={<RotateCcw className="size-4" />} onClick={async () => { if (confirm('Apagar todos os dados deste navegador e restaurar a demonstração?')) { await resetDemo(); go('/'); } }}>
+        <Button variant="ghost" size="sm" icon={<RotateCcw className="size-4" />} onClick={async () => { if (await ask('Apagar todos os dados deste navegador e restaurar a demonstração?')) { await resetDemo(); go('/'); } }}>
           Restaurar dados de demonstração
         </Button>
         <p className="mt-1 text-xs text-muted">Modo demonstração: os dados ficam apenas neste navegador.</p>

@@ -1,7 +1,7 @@
 import { BadgeCheck, Camera, Eye, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Check } from './Auth';
-import { Avatar, Badge, Button, Card, Chip, Field, Modal, Notice, PortfolioThumb, TopBar, inputCls, toast, useAction } from '../components/ui';
+import { Avatar, ask, Badge, Button, Card, Chip, Field, Modal, Notice, PortfolioThumb, TopBar, inputCls, toast, useAction } from '../components/ui';
 import {
   addCredential, addPortfolio, confirmPhone, removeCredential, removePortfolio, requestVerification, saveProProfile, setAvailability, setPublished,
   startPhoneVerification, updateMe, type ProInput,
@@ -242,7 +242,7 @@ function PortfolioManager({ pro }: { pro: ProProfile }) {
               <p className="line-clamp-1 text-sm font-semibold">{p.title}</p>
               <div className="mt-1 flex items-center justify-between">
                 <Badge tone={p.status === 'aprovado' ? 'green' : p.status === 'pendente' ? 'amber' : 'red'}>{p.status === 'aprovado' ? 'Publicado' : p.status === 'pendente' ? 'Em moderação' : 'Recusado'}</Badge>
-                <button aria-label="Remover" onClick={() => confirm('Remover este trabalho?') && run(() => removePortfolio(p.id), 'Removido')}><Trash2 className="size-4 text-muted" /></button>
+                <button aria-label="Remover" onClick={async () => (await ask('Remover este trabalho?')) && run(() => removePortfolio(p.id), 'Removido')}><Trash2 className="size-4 text-muted" /></button>
               </div>
             </div>
           </Card>

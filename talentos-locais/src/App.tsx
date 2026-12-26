@@ -1,6 +1,6 @@
 import { ClipboardList, Compass, Home as HomeIcon, MessageCircle, User as UserIcon, WifiOff } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Spinner, Toasts } from './components/ui';
+import { ConfirmHost, Spinner, Toasts } from './components/ui';
 import { initStore, useStore } from './data/store';
 import { isAdmin } from './lib/permissions';
 import { go, match, useRoute } from './lib/router';
@@ -76,6 +76,7 @@ function Shell() {
   return (
     <div className={cx('mx-auto min-h-dvh max-w-2xl bg-bg', me?.lowComplexity && 'lowc')}>
       <Toasts />
+      <ConfirmHost />
       {!online && (
         <div className="sticky top-0 z-40 flex items-center justify-center gap-2 bg-stone-800 px-3 py-1.5 text-xs font-medium text-white">
           <WifiOff className="size-3.5" /> Sem conexão. Você pode navegar pelo que já está salvo neste aparelho.

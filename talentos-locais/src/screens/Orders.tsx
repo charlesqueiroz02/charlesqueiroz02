@@ -2,7 +2,7 @@ import { CalendarClock, Check as CheckIcon, ClipboardList, FileText, MessageCirc
 import { useState } from 'react';
 import { Check } from './Auth';
 import {
-  Avatar, Badge, Button, Card, DemoTag, EmptyState, Field, Modal, Notice, RatingInput, TopBar, inputCls, useAction,
+  Avatar, Badge, Button, Card, DemoTag, ask, EmptyState, Field, Modal, Notice, RatingInput, TopBar, inputCls, useAction,
 } from '../components/ui';
 import {
   acceptQuote, answerReschedule, cancelOrder, cancelRequest, closeWithoutReview, confirmCompletion, declineQuote, finishOrder,
@@ -212,7 +212,7 @@ export function RequestDetail({ id }: { id: string }) {
               <QuoteCard key={q.id} q={q} canAct={r.status === 'aberta'} />
             ))}
             {r.status === 'aberta' && (
-              <Button variant="danger" className="w-full" loading={busy} onClick={() => confirm('Cancelar esta solicitação?') && run(() => cancelRequest(r.id), 'Solicitação cancelada')}>
+              <Button variant="danger" className="w-full" loading={busy} onClick={async () => (await ask('Cancelar esta solicitação?')) && run(() => cancelRequest(r.id), 'Solicitação cancelada')}>
                 Cancelar solicitação
               </Button>
             )}
@@ -314,7 +314,7 @@ function QuoteCard({ q, canAct }: { q: Quote; canAct: boolean }) {
             size="sm"
             loading={busy}
             onClick={async () => {
-              if (!confirm(`Aceitar a proposta de ${pro.displayName} por ${brl(quoteTotal(q))}? As outras propostas serão recusadas.`)) return;
+              if (!(await ask(`Aceitar a proposta de ${pro.displayName} por ${brl(quoteTotal(q))}? As outras propostas serão recusadas.`))) return;
               const oid = await run(() => acceptQuote(q.id), 'Proposta aceita! Agora combinem a data.');
               if (oid) go(`/pedido/${oid}`);
             }}
